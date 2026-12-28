@@ -1,0 +1,329 @@
+{
+  "audit": "PC-219_primary_source_printed_pdf_audit",
+  "checked_by_calculation": [
+    {
+      "abs_diff": "7.63284",
+      "computed_value": "84.36716251",
+      "id": "CMS24_HNL5_ctau",
+      "location": "p. 11 text ('m_N = 5 GeV, |V_lN|^2 = 1.6e-6, c*tau_N = 92 mm')",
+      "note": "Tests perturbative quark+QCD 3-body total width (Majorana factor 2); compare printed vs first-principles width without charm/tau threshold tuning.",
+      "printed_value": "92",
+      "quantity": "c*tau_N [mm] for Majorana HNL (pure e, 5 GeV, 1.6e-6)",
+      "rel_diff": "0.0829656",
+      "source": "arXiv:2407.10717v2 (JHEP 02 (2025) 036)",
+      "tolerance_rel": 0.3,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "2.39909",
+      "computed_value": "20.60091441",
+      "id": "CMS24_HNL3_ctau",
+      "location": "p. 11 text ('m_N = 3 GeV, |V_lN|^2 = 9.9e-5, c*tau_N = 23 mm')",
+      "note": "Independent check near 3 GeV charm/tau threshold turn-on (Majorana factor 2).",
+      "printed_value": "23",
+      "quantity": "c*tau_N [mm] for Majorana HNL (pure e, 3 GeV, 9.9e-5)",
+      "rel_diff": "0.104308",
+      "source": "arXiv:2407.10717v2 (JHEP 02 (2025) 036)",
+      "tolerance_rel": 0.3,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "0.493301",
+      "computed_value": "6.506699466",
+      "id": "CMS24_HNL10_ctau",
+      "location": "p. 11 text ('m_N = 10 GeV, |V_lN|^2 = 5.7e-7, c*tau_N = 7 mm')",
+      "note": "Independent check of M_N^5 scaling and b-quark + tau threshold turn-on in Theorem 3.",
+      "printed_value": "7",
+      "quantity": "c*tau_N [mm] for Majorana HNL (pure e, 10 GeV, 5.7e-7)",
+      "rel_diff": "0.0704715",
+      "source": "arXiv:2407.10717v2 (JHEP 02 (2025) 036)",
+      "tolerance_rel": 0.3,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "0.0717519",
+      "computed_value": "0.0939018903",
+      "id": "DGKK17_eq227a_fe_NO",
+      "location": "Eq. (2.27a) (leading m_sol/m_atm -> 0 approximation)",
+      "note": "Quantifies why Drewes+ note Eq. (2.27) is a '(bad) approximation' neglecting m_sol/m_atm ~ 0.17 (sqrt ratio ~ 0.42!).",
+      "printed_value": "0.02215",
+      "quantity": "f_e = U_e^2/U^2 at eta=0 (exact vs Eq. 2.27a sin^2 theta_13)",
+      "rel_diff": "3.23936",
+      "source": "arXiv:1609.09069v2 (JHEP 08 (2017) 018)",
+      "tolerance_rel": 0.5,
+      "within_tolerance": false
+    },
+    {
+      "abs_diff": "0.0229048",
+      "computed_value": "0.9387617463",
+      "id": "DGKK17_eq228a_fe_IO_max",
+      "location": "Eq. (2.28a) (theta_13 -> 0, theta_23 -> pi/4 approx)",
+      "note": "Checks size of non-zero theta_13^2 correction (~2.2%) relative to Eq. (2.28a).",
+      "printed_value": "0.96166655",
+      "quantity": "f_e^{max} IO (exact vs Eq. 2.28a (1 + sin(2 theta_12))/2)",
+      "rel_diff": "0.0238178",
+      "source": "arXiv:1609.09069v2 (JHEP 08 (2017) 018)",
+      "tolerance_rel": 0.05,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "1.39184e-6",
+      "computed_value": "1.060816221e-5",
+      "id": "BFHL23_table6_eta_emu_LFV",
+      "location": "Table 6 (G-SS LFV 95% CL: |eta_e_mu| < 1.2e-5)",
+      "note": "Compare exact large-M_N dipole relation sqrt(2 pi BR / (3 alpha_em)) against printed 1.2e-5 (95% CL vs 90% CL scaling!).",
+      "printed_value": "1.2e-5",
+      "quantity": "|eta_e_mu| upper bound from MEG BR(mu->e gamma) < 4.2e-13 at M_N >> M_W",
+      "rel_diff": "0.115986",
+      "source": "arXiv:2306.01040v1",
+      "tolerance_rel": 0.15,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "3.55018e-16",
+      "computed_value": "1.437590577",
+      "id": "MEGII25_vs_23_eta_ratio",
+      "location": "Abstract: BR < 1.5e-13 vs BR < 3.1e-13 (90% CL)",
+      "note": "Exact dipole amplitude scaling sqrt(BR_2023 / BR_2025).",
+      "printed_value": "1.437590576856522",
+      "quantity": "Improvement factor sqrt(3.1 / 1.5) in |theta_e theta_mu| bound",
+      "rel_diff": "2.46953e-16",
+      "source": "arXiv:2504.15711 & arXiv:2310.12614",
+      "tolerance_rel": 1e-12,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "3.33333e-19",
+      "computed_value": "0.005208333333",
+      "id": "BBGR18_eq35_3nu_sum",
+      "location": "Eq. (3.5): (1 + delta_ab)/(768 pi^3)",
+      "note": "Exact identity (2+1+1)/768 = 1/192.",
+      "printed_value": "0.005208333333333333",
+      "quantity": "Sum over beta in {e, mu, tau} coefficient multiplying G_F^2 M_N^5 |U_a|^2 / pi^3",
+      "rel_diff": "6.4e-17",
+      "source": "arXiv:1805.08567 (JHEP 11 (2018) 032)",
+      "tolerance_rel": 1e-12,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "1.0",
+      "computed_value": "2.0",
+      "id": "BBGR18_eq37_pi0_nu_ratio",
+      "location": "Eq. (3.7) footnote/text ('twice larger than [53, 54]')",
+      "note": "Intentional live discrepancy flag (expected within_tolerance=False): highlights factor-2 convention difference documented by Bondarenko+ vs Gorbunov-Shaposhnikov/Atre+.",
+      "printed_value": "1.0",
+      "quantity": "Ratio of Eq. (3.7) (1/(32 pi)) to ref [53,54] (1/(64 pi)) at M_N = 1 GeV",
+      "rel_diff": "1.0",
+      "source": "arXiv:1805.08567 (JHEP 11 (2018) 032)",
+      "tolerance_rel": 1e-12,
+      "within_tolerance": false
+    },
+    {
+      "abs_diff": "2.91254e-23",
+      "computed_value": "1.044563509e-7",
+      "id": "GL02_eq48_prefactor",
+      "location": "Eq. (48)-(49) and m_W = g v / 2",
+      "note": "Exact electroweak relation; Higgs term (1/(32 pi^2)) * (sqrt(2)/v)^2 gives identical 1/(16 pi^2 v^2).",
+      "printed_value": "1.044563508633692e-7",
+      "quantity": "Z-loop prefactor g^2 / (64 pi^2 m_W^2) vs 1 / (16 pi^2 v^2) [GeV^-2]",
+      "rel_diff": "2.78828e-16",
+      "source": "arXiv:hep-ph/0207229v2",
+      "tolerance_rel": 1e-12,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "0.000679676",
+      "computed_value": "0.004149675578",
+      "id": "GL02_1loop_shift_100GeV",
+      "location": "Eq. (48) evaluated at PDG 2026 m_Z, m_H",
+      "note": "Check against naive 4 m_Z^2 / (16 pi^2 v^2) = 0.00347; exact value includes m_H > m_Z and ln(r)/(r-1) factor.",
+      "printed_value": "0.00347",
+      "quantity": "Fractional degenerate 1-loop shift (3 F_Z + F_H) / (16 pi^2 v^2) at M_N = 100 GeV",
+      "rel_diff": "0.195872",
+      "source": "arXiv:hep-ph/0207229v2",
+      "tolerance_rel": 0.1,
+      "within_tolerance": false
+    },
+    {
+      "abs_diff": "1051.3",
+      "computed_value": "11051.30175",
+      "id": "SHROCK81_pi_eN_80MeV",
+      "location": "Kinematic helicity factor rho(x_e, x_N) at M_N = 80 MeV",
+      "note": "Verify massive-neutrino lifting of chiral suppression (exact value ~1.10e4 vs order-of-magnitude 10^4; Shrock PDF itself is manual_reading_only).",
+      "printed_value": "1.0e4",
+      "quantity": "rho(pi -> e N) at M_N = 80 MeV",
+      "rel_diff": "0.10513",
+      "source": "Phys. Rev. D 24, 1232 (1981) (paywalled; first-principles derivation)",
+      "tolerance_rel": 0.5,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "1.569e-5",
+      "computed_value": "0.05878431005",
+      "id": "NUFIT60_sum_m_NO_min",
+      "location": "IC24 with SK table",
+      "note": "Standard minimal seesaw NO mass sum sqrt(dm21) + sqrt(dm31).",
+      "printed_value": "0.0588",
+      "quantity": "Minimum sum(m_i) [eV] for NO (m_1 = 0)",
+      "rel_diff": "0.000266836",
+      "source": "arXiv:2410.05380 / nufit_v60_tbl.pdf",
+      "tolerance_rel": 0.01,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "2.23266e-5",
+      "computed_value": "0.09892232665",
+      "id": "NUFIT60_sum_m_IO_min",
+      "location": "IC24 with SK table",
+      "note": "Standard minimal seesaw IO mass sum sqrt(|dm32|-dm21) + sqrt(|dm32|).",
+      "printed_value": "0.0989",
+      "quantity": "Minimum sum(m_i) [eV] for IO (m_3 = 0)",
+      "rel_diff": "0.00022575",
+      "source": "arXiv:2410.05380 / nufit_v60_tbl.pdf",
+      "tolerance_rel": 0.01,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "7.15898e-6",
+      "computed_value": "0.05879146898",
+      "id": "NUFIT61_vs_60_sum_m_NO",
+      "location": "IC24 with SK tables",
+      "note": "Checks stability of seesaw floor under Nov 2025 NuFIT 6.1 update (<0.1% shift).",
+      "printed_value": "0.05878431",
+      "quantity": "sum(m_i) [eV] NO (NuFIT 6.1 vs NuFIT 6.0)",
+      "rel_diff": "0.000121784",
+      "source": "NuFIT 6.1 (Nov 2025) v61.tbl-parameters.pdf vs NuFIT 6.0",
+      "tolerance_rel": 0.01,
+      "within_tolerance": true
+    },
+    {
+      "abs_diff": "2.82338e-5",
+      "computed_value": "0.3200148366",
+      "id": "PDG2026_mW_shift_in_gIMP",
+      "location": "PDG 2026 W boson mass summary",
+      "note": "Verifies PDG 2026 m_W update shifts LFV dipole kernel by <1e-4 relative.",
+      "printed_value": "0.3199866028",
+      "quantity": "g_IMP((100 GeV / m_W)^2) vs m_W = 80.3692 GeV",
+      "rel_diff": "8.82344e-5",
+      "source": "rpp2026-sum-gauge-higgs-bosons.pdf (m_W = 80.3625 +/- 0.0077 GeV)",
+      "tolerance_rel": 0.001,
+      "within_tolerance": true
+    }
+  ],
+  "counts": {
+    "checked_by_calculation": 16,
+    "manual_reading_only": 18,
+    "outside_tolerance_or_flagged": 3,
+    "within_tolerance": 13
+  },
+  "manual_reading_only": [
+    {
+      "basis": "card_source_metadata_and_citation_check",
+      "id": "SHROCK81_paywalled_source",
+      "note": "Publisher PDF is paywalled (HTTP 200 abstract page); exact citation verified via Crossref and ref. [13] of arXiv:2203.08039v1. Helicity factor rho(x_l, x_N) derived independently from V-A first principles in Theorem 3.",
+      "source": "R. E. Shrock, Phys. Rev. D 24, 1232 (1981), doi:10.1103/PhysRevD.24.1232"
+    },
+    {
+      "basis": "direct_pdf_text_comparison",
+      "id": "DGKK17_v1_vs_v2_testability_revision",
+      "note": "v2 added Section 4.6 ('Full testability of the model', p. 33) and revised Conclusions (p. 34) to clarify that leptogenesis is NOT fully testable from U_a^2 and delta_CP alone when Delta M is unresolvable, correcting an error present in v1.",
+      "source": "arXiv:1609.09069v1 (28 Sep 2016) vs v2 (20 Jan 2017)"
+    },
+    {
+      "basis": "pdf_equation_number_verification",
+      "id": "DGKK17_eq28_29_218_219",
+      "note": "Verified printed equation numbers: Eq. (2.1) Lagrangian, Eq. (2.2) Casas-Ibarra, Eq. (2.7) theta = v Y^dag M^-1, Eq. (2.8) R_NH/R_IH, Eq. (2.9) |Im w|>>1 limit, Eq. (2.18)-(2.19) U^2, Eq. (2.23) mu=dM/M and eps=exp(-Im w), Eqs. (2.26)-(2.28) rough flavor ratios.",
+      "source": "arXiv:1609.09069v2 (JHEP 08 (2017) 018)"
+    },
+    {
+      "basis": "card_source_pdf_reading",
+      "id": "SNOWMASS22_overview",
+      "note": "82-page Snowmass 2021 HNL white paper; confirms benchmark summary envelopes for beam-dump, DELPHI, SHiP, and FCC-ee Z-pole displaced-vertex reach.",
+      "source": "arXiv:2203.08039v1 (J. Phys. G 50 (2023) 020501)"
+    },
+    {
+      "basis": "pdf_text_inspection",
+      "id": "CI01_hep_ph_0103065",
+      "note": "Original Casas-Ibarra parameterization Eq. (13) Y_nu = D_{sqrt(M)} R D_{sqrt(kappa)} U^dag with complex orthogonal R, Eq. (17) Euler angles, and Eq. (18) 2-RHN limit.",
+      "source": "J. A. Casas & A. Ibarra, Nucl. Phys. B 618, 171 (2001), hep-ph/0103065"
+    },
+    {
+      "basis": "pdf_text_inspection",
+      "id": "GL00_hep_ph_0008179",
+      "note": "Recursive arbitrary-order block diagonalization disentangling light and heavy seesaw scales.",
+      "source": "W. Grimus & L. Lavoura, JHEP 11 (2000) 042, hep-ph/0008179"
+    },
+    {
+      "basis": "pdf_text_inspection",
+      "id": "MPW17_1712_07611",
+      "note": "Equivalence theorem linking massless active neutrinos to exact lepton-number conservation in fermionic singlet extensions.",
+      "source": "K. Moffat, S. Pascoli & C. Weiland, arXiv:1712.07611v1"
+    },
+    {
+      "basis": "pdf_text_inspection",
+      "id": "AEI16_1606_06686",
+      "note": "0nu2beta in nuMSM showing N2, N3 destructive/constructive interference relative to active neutrino contribution.",
+      "source": "T. Asaka, S. Eijima & H. Ishida, Phys. Lett. B 762, 371 (2016), arXiv:1606.06686v2"
+    },
+    {
+      "basis": "pdf_text_inspection",
+      "id": "BDD20_1912_03058",
+      "note": "Comprehensive comparison of 0nu2beta vs direct LNC/LNV HNL probes in minimal quasi-Dirac seesaw.",
+      "source": "P. D. Bolton, F. F. Deppisch & P. S. Bhupal Dev, JHEP 03 (2020) 170, arXiv:1912.03058"
+    },
+    {
+      "basis": "pdf_text_inspection",
+      "id": "BORS21_2008_00749",
+      "note": "Meson-driven p <-> n conversion tightens BBN HNL lifetime ceiling to tau_N < 0.02 s for m_N > m_pi (factor ~5 stronger than prior 0.1 s).",
+      "source": "A. Boyarsky et al., Phys. Rev. D 104, 023517 (2021), arXiv:2008.00749v2"
+    },
+    {
+      "basis": "pdf_text_inspection",
+      "id": "SMF20_2006_07387",
+      "note": "Full Boltzmann BBN analysis for 3 MeV <= m_N <= 1 GeV (pure-e up to ~450 MeV, pure-mu up to ~360 MeV).",
+      "source": "N. Sabti, A. Magalich & A. Filimonova, JCAP 11 (2020) 056, arXiv:2006.07387"
+    },
+    {
+      "basis": "pdf_text_inspection",
+      "id": "KST21_2008_13771_2103_16545",
+      "note": "Unifies ARS and resonant leptogenesis down to M_N >= 100 MeV via momentum-dependent quantum kinetic equations.",
+      "source": "J. Klaric, M. Shaposhnikov & I. Timiryasov, PRL 127, 111802 (2021) & PRD 104, 055010 (2021)"
+    },
+    {
+      "basis": "pdf_abstract_reading",
+      "id": "KLZ24_2406_11438",
+      "note": "T_{1/2}^{0nu} > 3.8e26 yr (90% CL); effective Majorana mass upper limit 28-122 meV across phenomenological NMEs.",
+      "source": "KamLAND-Zen Collaboration, arXiv:2406.11438v2 (complete dataset, 2.1 ton yr 136Xe)"
+    },
+    {
+      "basis": "pdf_abstract_reading",
+      "id": "NA62_2507_07345",
+      "note": "pi+ -> e+ N in-flight (2017-2024): |U_e4|^2 ~ O(1e-8) for 95-126 MeV/c^2, tau_N > 50 ns.",
+      "source": "NA62 Collaboration, arXiv:2507.07345v2 (Phys. Lett. B, 2026)"
+    },
+    {
+      "basis": "pdf_abstract_reading",
+      "id": "ATLAS_2508_20929",
+      "note": "Prompt W decay LNV (140 fb^-1, 13 TeV): |U_e|^2 < 1.1e-5 and |U_mu|^2 < 5e-6 in 15-30 GeV.",
+      "source": "ATLAS Collaboration, arXiv:2508.20929v2 (Eur. Phys. J. C 86 (2026) 153)"
+    },
+    {
+      "basis": "pdf_text_inspection",
+      "id": "SHIP_2504_06692",
+      "note": "Formal 2024 CERN Council approval of SHiP at ECN3/SPS BDF targeting GeV-scale HNLs.",
+      "source": "SHiP Collaboration & HI-ECN3 Project Team, arXiv:2504.06692 (Apr 2025)"
+    },
+    {
+      "basis": "pdf_text_inspection_exclusion",
+      "id": "EXCLUDED_WRONG_ARXIV_2407_12467",
+      "note": "Mismatched web-search hit: actual PDF is an audio/MFCC deep-learning paper, NOT a CMS HNL paper. The actual CMS muon-detector shower HNL search cited in arXiv:2407.10717v2 ref. [45] is arXiv:2402.18658 (Phys. Rev. D 110, 012004 (2024)). Excluded 2407.12467 from all analyses.",
+      "source": "arXiv:2407.12467 (excluded after header inspection)"
+    },
+    {
+      "basis": "arxiv_api_title_check",
+      "id": "EXCLUDED_WRONG_ARXIV_2308_03717",
+      "note": "Mismatched web-search hit: actual paper is robotic ultrasound nerve-block guidance; correct Blennow+ non-unitarity paper is arXiv:2306.01040v1.",
+      "source": "arXiv:2308.03717 (excluded before download via arXiv API)"
+    }
+  ]
+}
