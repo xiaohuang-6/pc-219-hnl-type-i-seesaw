@@ -806,8 +806,9 @@ def main() -> None:
             row["Gamma_at_U2_1_Maj_GeV"][fk] = mp.nstr(hnl_partial_widths(MN, fv, majorana=True)["total_GeV"], 8)
         bbn_grid.append(row)
 
-    # Locate exact crossing mass M_BBN^{min} where per-state tau_{N_I} = 0.02 s (U_I^2 = U^2_tot/2)
-    # intersects the degenerate n=2 seesaw floor U^2_tot = sum(m_i) / M_N!
+    # Locate exact crossing mass M_cross where per-state tau_{N_I} = 0.02 s (U_I^2 = U^2_tot/2)
+    # intersects the degenerate n=2 seesaw floor U^2_tot = sum(m_i) / M_N.
+    # NOTE: both curves are LOWER bounds on U^2, so M_cross is a crossing mass — NOT a lower limit on M_N!
     def _find_crossing(fv: Tuple[mp.mpf, mp.mpf, mp.mpf], msum: mp.mpf, n_states: int) -> str:
         def diff_fn(M):
             u_bbn, _ = solve_bbn_floor(M, fv, mp.mpf("0.02"), majorana=True, n_degenerate_states=n_states)
@@ -859,6 +860,8 @@ def main() -> None:
         "bbn_note": (
             "Per-state lifetime tau_{N_I} <= 0.02 s (Boyarsky+ 2008.00749v2, valid for M_N > m_pi = 0.1396 GeV) "
             "applied to EACH Majorana state N_1, N_2 with U_I^2 = U^2_tot / 2 gives U^2_tot >= 2 * U^2_{1-state,Maj} = U^2_{Dirac}. "
+            "The crossing masses M_cross mark where the two LOWER bounds on U^2 (BBN lifetime and seesaw floor) intersect; "
+            "they are NOT lower limits on the HNL mass, and viable space remains open below M_cross wherever U_BBN^2 < U_lab,max^2. "
             "Pure e/mu/tau are excluded in minimal n=2 degenerate seesaw (Theorem 1) and retained only as non-seesaw references."
         ),
     }

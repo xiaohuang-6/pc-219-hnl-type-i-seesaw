@@ -17,7 +17,8 @@ GAMMA_Z_GEV = "2.4955"         # Gamma_Z [GeV], PDG 2026 (2.4955 +/- 0.0023 GeV)
 M_H_GEV = "125.13"             # M_H [GeV], PDG 2026 (125.13 +/- 0.11 GeV)
 SIN2_THETA_W = "0.23129"       # sin^2(theta_W) MS-bar at M_Z, PDG 2024/2026
 ALPHA_S_MZ = "0.1180"          # alpha_s(M_Z), PDG 2024/2026
-ALPHA_EM_MZ_INV = "127.930"    # 1/alpha_em(M_Z) MS-bar, PDG 2024/2026
+ALPHA_EM_0_INV = "137.035999177"  # 1/alpha(0) real-photon fine-structure constant (CODATA 2022/PDG; cf. 137.035999180(10) in 2306.01040v1 Eq. 8)
+ALPHA_EM_MZ_INV = "127.930"      # 1/alpha_em(M_Z) MS-bar, PDG 2024/2026 (EW scale only; NOT for real-photon mu->e gamma)
 HBAR_C_GEV_CM = "1.973269804e-14"  # hbar*c [GeV cm] (exact SI)
 HBAR_GEV_S = "6.582119569e-25"     # hbar [GeV s] (exact SI)
 

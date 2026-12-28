@@ -17,7 +17,7 @@ TESTS_PASSED=22/22
   [PASS] T16_IO_mbb_floor_above_15meV: IO_mbb_min=0.0181992 eV
   [PASS] T17_inami_lim_dipole_limits: g(1)=0.25, g(1e8)=0.9999995
   [PASS] T18_MEG2_and_osc_compatible_window: NO_LNC=13.7674->10.8789->3.7342, IO_LNC=11.1105->8.3026->1.1648
-  [PASS] T19_ARS_QKE_positivity_CP_and_washout: K_ratio=300.0, YB_CP0=-1.56e-28
+  [PASS] T19_ARS_QKE_backreaction_CP_and_turnover: max|L_tilde|=9.47e-12, eq_rhs=5.07e-16, K_ratio=300.0, YB_CP0=2.13e-30
   [PASS] T20_audit_no_hardcoded_booleans_and_live_flag: forbidden=False, eq37_flagged=True
   [PASS] T21_manifest_tamper_and_extra_file_rejected: tamper=sha256 mismatch for data/dummy.json: expected 936353965b4ba9180e3acb781d81aa634390ac95fd2874a9cbc4c4846b49fbd4 got d5154e7d734954444dd26578147b2a7ecb672a9e61827d48233a23401e3668c6; extra=untracked file outside manifest: data/sneaky.json
   [PASS] T22_verify_sh_refuses_python_O: rc=1

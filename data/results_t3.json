@@ -1421,7 +1421,7 @@
       "boyarsky_0p02s_applicable_above_mpi": true
     }
   ],
-  "bbn_note": "Per-state lifetime tau_{N_I} <= 0.02 s (Boyarsky+ 2008.00749v2, valid for M_N > m_pi = 0.1396 GeV) applied to EACH Majorana state N_1, N_2 with U_I^2 = U^2_tot / 2 gives U^2_tot >= 2 * U^2_{1-state,Maj} = U^2_{Dirac}. Pure e/mu/tau are excluded in minimal n=2 degenerate seesaw (Theorem 1) and retained only as non-seesaw references.",
+  "bbn_note": "Per-state lifetime tau_{N_I} <= 0.02 s (Boyarsky+ 2008.00749v2, valid for M_N > m_pi = 0.1396 GeV) applied to EACH Majorana state N_1, N_2 with U_I^2 = U^2_tot / 2 gives U^2_tot >= 2 * U^2_{1-state,Maj} = U^2_{Dirac}. The crossing masses M_cross mark where the two LOWER bounds on U^2 (BBN lifetime and seesaw floor) intersect; they are NOT lower limits on the HNL mass, and viable space remains open below M_cross wherever U_BBN^2 < U_lab,max^2. Pure e/mu/tau are excluded in minimal n=2 degenerate seesaw (Theorem 1) and retained only as non-seesaw references.",
   "bbn_seesaw_crossing_non_seesaw_single_flavor_ref_GeV": {
     "pure_e_IO_per_state_0p02s_GeV": "1.17369",
     "pure_e_IO_single_Maj_ref_0p02s_GeV": "0.985416",

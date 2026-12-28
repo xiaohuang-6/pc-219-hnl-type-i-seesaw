@@ -321,12 +321,16 @@ def run_negative_and_math_tests(t1: dict, t2: dict, t3: dict, t4: dict, t5: dict
     record("T18_MEG2_and_osc_compatible_window", b25 < b23 and w_ok,
            f"NO_LNC={no_lnc['area_open_current_dex2']}->{no_lnc['area_open_post_SHiP_dex2']}->{no_lnc['area_open_post_SHiP_FCCee_dex2']}, IO_LNC={io_lnc['area_open_current_dex2']}->{io_lnc['area_open_post_SHiP_dex2']}->{io_lnc['area_open_post_SHiP_FCCee_dex2']}")
 
-    # 19. T5: ARS QKE density-matrix positivity, CP-oddness, CP=0 null, and washout scaling
+    # 19. T5: ARS QKE positivity, back-reaction L_tilde conservation, eq. fixed point, CP-oddness & washout turnover
     ars = t5["ars_qke_benchmarks"]
     ars_ok = all(-1e-5 <= r["RN_final_eigenvalues"][0] and r["RN_final_eigenvalues"][1] <= 1.0001 for r in ars)
+    lt_max = max(abs(r["generalized_L_tilde_residual"]) for r in ars)
+    eq_max = max(r["chemical_eq_fixed_point_rel_rhs"] for r in ars)
+    br_ok = all(r.get("includes_back_reaction") is True for r in ars) and lt_max < 1e-9 and eq_max < 1e-13
     cp_ok = abs(ars[4]["Y_B_final"]) < 1e-18 and abs(ars[5]["Y_B_final"] + ars[1]["Y_B_final"]) <= 1e-3 * abs(ars[1]["Y_B_final"]) + 1e-18
-    record("T19_ARS_QKE_positivity_CP_and_washout", ars_ok and cp_ok and ars[3]["washout_parameter_at_TEW"] > 250 * ars[0]["washout_parameter_at_TEW"],
-           f"K_ratio={ars[3]['washout_parameter_at_TEW']/ars[0]['washout_parameter_at_TEW']:.1f}, YB_CP0={ars[4]['Y_B_final']:.2e}")
+    turn_ok = ars[2]["Y_B_final"] > ars[3]["Y_B_final"] > 0
+    record("T19_ARS_QKE_backreaction_CP_and_turnover", ars_ok and br_ok and cp_ok and turn_ok and ars[3]["washout_parameter_at_TEW"] > 250 * ars[0]["washout_parameter_at_TEW"],
+           f"max|L_tilde|={lt_max:.2e}, eq_rhs={eq_max:.2e}, K_ratio={ars[3]['washout_parameter_at_TEW']/ars[0]['washout_parameter_at_TEW']:.1f}, YB_CP0={ars[4]['Y_B_final']:.2e}")
 
     # 20. Audit hygiene: zero hardcoded verified/confirmed booleans; live discrepancy row detected!
     aud_txt = json.dumps(aud)

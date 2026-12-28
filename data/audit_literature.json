@@ -67,14 +67,14 @@
       "within_tolerance": true
     },
     {
-      "abs_diff": "1.39184e-6",
-      "computed_value": "1.060816221e-5",
+      "abs_diff": "1.02079e-6",
+      "computed_value": "1.097921494e-5",
       "id": "BFHL23_table6_eta_emu_LFV",
       "location": "Table 6 (G-SS LFV 95% CL: |eta_e_mu| < 1.2e-5)",
-      "note": "Compare exact large-M_N dipole relation sqrt(2 pi BR / (3 alpha_em)) against printed 1.2e-5 (95% CL vs 90% CL scaling!).",
+      "note": "Compare exact large-M_N dipole relation sqrt(2 pi BR / (3 alpha(0))) against printed 1.2e-5 (95% CL vs 90% CL scaling!).",
       "printed_value": "1.2e-5",
-      "quantity": "|eta_e_mu| upper bound from MEG BR(mu->e gamma) < 4.2e-13 at M_N >> M_W",
-      "rel_diff": "0.115986",
+      "quantity": "|eta_e_mu| upper bound from MEG BR(mu->e gamma) < 4.2e-13 at M_N >> M_W (alpha(0))",
+      "rel_diff": "0.0850654",
       "source": "arXiv:2306.01040v1",
       "tolerance_rel": 0.15,
       "within_tolerance": true

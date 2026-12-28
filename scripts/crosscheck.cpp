@@ -20,7 +20,7 @@ constexpr long double kVew = 246.2196508L;
 constexpr long double kMW = 80.3625L;
 constexpr long double kMZ = 91.1879L;
 constexpr long double kMH = 125.13L;
-constexpr long double kAlphaEmMZ = 1.0L / 127.930L;
+constexpr long double kAlphaEm0 = 1.0L / 137.035999177L;  // real-photon alpha(0), CODATA 2022/PDG
 constexpr long double kHbarGeVs = 6.582119569e-25L;
 constexpr long double kMpiPlus = 0.13957039L;
 constexpr long double kMe = 0.00051099895069L;
@@ -137,8 +137,8 @@ int main() {
     const long double br_meg2 = 1.5e-13L;
     const long double g100 = g_imp((100.0L / kMW) * (100.0L / kMW));
     const long double g1000 = g_imp((1000.0L / kMW) * (1000.0L / kMW));
-    const long double lfv_100 = std::sqrt(br_meg2 * 8.0L * kPi / (3.0L * kAlphaEmMZ)) / g100;
-    const long double lfv_1000 = std::sqrt(br_meg2 * 8.0L * kPi / (3.0L * kAlphaEmMZ)) / g1000;
+    const long double lfv_100 = std::sqrt(br_meg2 * 8.0L * kPi / (3.0L * kAlphaEm0)) / g100;
+    const long double lfv_1000 = std::sqrt(br_meg2 * 8.0L * kPi / (3.0L * kAlphaEm0)) / g1000;
 
     // Suppress unused constants warning cleanly by referencing tau mass in simple check
     const bool sanity_m = (kMtau > kMmu) && (kHbarGeVs > 0.0L);

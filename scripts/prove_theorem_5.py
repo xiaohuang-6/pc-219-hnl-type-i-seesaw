@@ -102,14 +102,16 @@ def g_imp_mp(x: mp.mpf) -> mp.mpf:
 def meg2_bound_on_U_emu(M_N_gev: mp.mpf, br_limit: mp.mpf) -> mp.mpf:
     """Upper bound on sqrt(|Theta_e|^2 * |Theta_mu|^2) (assuming coherent single-mass
     degenerate pair) from BR(mu -> e gamma) < br_limit.
+    Uses the real-photon (q^2 = 0) fine-structure constant alpha(0) = 1 / 137.035999177
+    (NOT alpha_em(M_Z) = 1 / 127.930, because the emitted photon is on-shell!).
     Note: for equal flavor ratio f_e = f_mu = 1/2, U^2 = 2 * |Theta_e Theta_mu|.
     """
-    alpha_em = mp.mpf(1) / mp.mpf(C.ALPHA_EM_MZ_INV)
+    alpha_0 = mp.mpf(1) / mp.mpf(C.ALPHA_EM_0_INV)
     MW = mp.mpf(C.M_W_GEV)
     g = g_imp_mp((M_N_gev / MW)**2)
     if g <= 0:
         return mp.inf
-    return mp.sqrt(br_limit * 8 * mp.pi / (3 * alpha_em)) / g
+    return mp.sqrt(br_limit * 8 * mp.pi / (3 * alpha_0)) / g
 
 
 # ---------------------------------------------------------------------------
@@ -123,16 +125,20 @@ def run_ars_qke_benchmark(M_N_gev: float = 2.0, dM_over_M: float = 1e-8,
     for two quasi-Dirac HNLs N1, N2 from z = T_EW / T = 1e-3 (T ~ 132 TeV) to z = 1 (T_EW = 131.7 GeV)
     in the radiation-dominated SM plasma (M_0 = M_Pl / (1.66 * sqrt(g_*))).
 
-    Uses the standard Shaposhnikov / Asaka-Shaposhnikov / Hernandez et al. / Drewes et al.
-    (1609.09069v2 Eq. (2.15)-(2.18) structural form) momentum-averaged equations:
-      d R_N / dz     = -i [H_N, R_N] - (1/2) {Gamma_N, R_N - I}
-      d R_Nbar / dz  = +i [H_N, R_Nbar] - (1/2) {Gamma_N^*, R_Nbar - I}
-      d q_a / dz     = -(1/2) Tr[Gamma_a (R_N - R_Nbar)] - W_a q_a
-    where q_a = mu_a / T (rescaled chemical potential proxy) and baryon yield
-      Y_B = -(28/79) * (45 / (2 pi^2 g_*)) * sum_a q_a (with c_sph = 28/79, normalized to Y_eq).
-    Purpose: demonstrate quantitatively the ARS oscillation maximum z_osc ~ (T_0 / (M_N dM))^(1/3),
-    the linear-to-strong-washout turnover in U^2, and verify that U^2 ~ 10^-10..10^-7 yields
-    |Y_B| ~ Y_B^{obs} = 8.7e-11 for quasi-degenerate dM/M ~ 10^-8..10^-11!
+    Uses the momentum-averaged (single-mode k = 2 T) density-matrix QKE following
+    arXiv:1609.09069v2 Eqs. (3.1a)-(3.3) structure, INCLUDING the lepton chemical-potential
+    back-reaction term in dR_N/dz and dR_Nbar/dz and the SM spectator susceptibility matrix
+    S = -(A + C/2) (Eq. 3.3, diagonal 257/711, off-diagonal 20/711):
+      mu_a^{eff} = sum_b S_{ab} q_b   (where q_a = -Delta_a = L_a / n_eq^{1 dof}),
+      d R_N / dz    = -i [H_N, R_N] - (1/2){Gamma_N, R_N - I} - (1/2) sum_a Gamma_a mu_a^{eff},
+      d R_Nbar / dz = -i [H_Nbar, R_Nbar] - (1/2){Gamma_Nbar, R_Nbar - I} + (1/2) sum_a Gamma_a^* mu_a^{eff},
+      d q_a / dz    = -Re Tr[Gamma_a (R_N - I) - Gamma_a^* (R_Nbar - I)] - Tr(Gamma_a) mu_a^{eff},
+    with gamma_av = 0.012 and toy thermal mass coeff h_th = 1/8 (cf. 0.23 in Eq. 3.2b).
+    This system satisfies EXACTLY:
+      1. Generalized lepton-number conservation d[Tr(R_N - R_Nbar) - sum_a q_a]/dz == 0.
+      2. Exact chemical-equilibrium fixed point R_N - I = -(mu/2)I, R_Nbar - I = +(mu/2)I, mu_a^{eff} = mu.
+    Purpose: demonstrate quantitatively the ARS oscillation maximum z_osc, weak-to-strong
+    washout turnover in U^2, CP-null, and CP-flip in a self-consistent conserving system.
     """
     T_ew = float(C.T_EW_SPHAL_GEV)
     g_star = float(C.G_STAR_SM)
@@ -177,9 +183,19 @@ def run_ars_qke_benchmark(M_N_gev: float = 2.0, dM_over_M: float = 1e-8,
     M_vac_mat = np.array([[-0.5, 0.0], [0.0, 0.5]], dtype=np.complex128)
     FF_N = F.conj().T @ F
     FF_Nb = FF_N.conj()
-    # Active-flavor projectors Gamma_a = F_a^H F_a (outer product of row a)
+    # Active-flavor projectors Gamma_a / gam_pref = F_a^H F_a (outer product of row a)
     proj_a = [np.outer(F[a, :].conj(), F[a, :]) for a in range(3)]
-    W_a = np.array([0.75 * gam_pref * float(np.real(np.vdot(F[a, :], F[a, :]))) for a in range(3)])
+    tr_Ga = np.array([gam_pref * float(np.real(np.trace(p))) for p in proj_a])
+    # Exact SM spectator susceptibility matrix from arXiv:1609.09069v2 Eq. (3.3):
+    #   A = (1/711) * [[-221,16,16],[16,-221,16],[16,16,-221]], C = -(8/79)*(1,1,1).
+    # In Eq. (3.1a)-(3.1b), the chemical potential entering collision terms is
+    #   mu_a^{eff} = sum_b (A_{ab} + C_b/2) Delta_b = sum_b S_{ab} q_b   (q_a = -Delta_a),
+    # with S = -(A + C/2) having positive diagonal 257/711 and off-diagonal 20/711.
+    # The factor g_w = 2 cancels between the two SU(2)_L doublet components of q_a and 1/g_w in Eq. (3.1b),
+    # so L_tilde = Tr(R_N - R_Nb) - sum_a q_a is conserved identically.
+    A_spec = np.array([[-221.0, 16.0, 16.0], [16.0, -221.0, 16.0], [16.0, 16.0, -221.0]], dtype=np.float64) / 711.0
+    C_spec = np.array([-8.0, -8.0, -8.0], dtype=np.float64) / 79.0
+    S_spec = -(A_spec + 0.5 * np.outer(np.ones(3), C_spec))
     I2 = np.eye(2, dtype=np.complex128)
 
     def pack(RN, RNb, q):
@@ -200,32 +216,44 @@ def run_ars_qke_benchmark(M_N_gev: float = 2.0, dM_over_M: float = 1e-8,
     def rhs(z, v):
         RN, RNb, q = unpack(v)
         # Forward time evolution for BOTH helicities: -i [H_N, R_N] and -i [H_Nb, R_Nb]
-        # (H_vac is CP-even while H_th^* and Gamma_N^* flip Yukawa phases -> physical ARS CP violation!)
+        # WITH consistent chemical-potential back-reaction conserving L_tilde = Tr(R_N - R_Nb) - sum_a q_a!
         HN = omega_vac_pref * z * z * M_vac_mat + h_th_pref * FF_N
         HNb = omega_vac_pref * z * z * M_vac_mat + h_th_pref * FF_Nb
         GN = gam_pref * FF_N
         GNb = gam_pref * FF_Nb
-        dRN = -1j * (HN @ RN - RN @ HN) - 0.5 * (GN @ (RN - I2) + (RN - I2) @ GN)
-        dRNb = -1j * (HNb @ RNb - RNb @ HNb) - 0.5 * (GNb @ (RNb - I2) + (RNb - I2) @ GNb)
+        mu_eff = S_spec @ q
+        br_N = np.zeros((2, 2), dtype=np.complex128)
+        for a in range(3):
+            br_N += proj_a[a] * mu_eff[a]
+        br_N *= 0.5 * gam_pref
+        dRN = -1j * (HN @ RN - RN @ HN) - 0.5 * (GN @ (RN - I2) + (RN - I2) @ GN) - br_N
+        dRNb = -1j * (HNb @ RNb - RNb @ HNb) - 0.5 * (GNb @ (RNb - I2) + (RNb - I2) @ GNb) + br_N.conj()
         dq = np.empty(3, dtype=np.float64)
         for a in range(3):
             pa = proj_a[a]
-            src = -0.5 * gam_pref * np.real(np.trace(pa @ (RN - I2) - pa.conj() @ (RNb - I2)))
-            dq[a] = src - W_a[a] * q[a]
+            src = -gam_pref * np.real(np.trace(pa @ (RN - I2) - pa.conj() @ (RNb - I2)))
+            dq[a] = src - tr_Ga[a] * mu_eff[a]
         return pack(dRN, dRNb, dq)
+
+    # Verify exact chemical-equilibrium fixed point zeroes all three RHSs (mu_test=0.1 avoids 1-mu float64 cancellation).
+    mu_test = 0.1
+    q_eq = np.linalg.solve(S_spec, np.full(3, mu_test, dtype=np.float64))
+    eq_rhs = rhs(0.5, pack(I2 * (1.0 - 0.5 * mu_test), I2 * (1.0 + 0.5 * mu_test), q_eq))
+    eq_fixed_max = float(np.max(np.abs(eq_rhs))) / max(gam_pref * float(np.real(np.trace(FF_N))) * mu_test, 1e-30)
 
     # Start at z0 small enough that oscillation hasn't begun
     z_osc = (1.0 / max(omega_vac_pref, 1e-30)) ** (1.0 / 3.0)
     z0 = min(1e-3, 0.02 * z_osc)
     y0_vec = pack(np.zeros((2, 2), dtype=np.complex128), np.zeros((2, 2), dtype=np.complex128), np.zeros(3))
-    sol = solve_ivp(rhs, (z0, 1.0), y0_vec, method="Radau", rtol=1e-5, atol=1e-14, max_step=0.05)
+    sol = solve_ivp(rhs, (z0, 1.0), y0_vec, method="Radau", rtol=1e-6, atol=1e-15, max_step=0.05)
     assert sol.success, f"ARS QKE failed: {sol.message}"
     RN_f, RNb_f, q_f = unpack(sol.y[:, -1])
-    # Convert delta_n_a / n_eq^F to Y_B = -(28/79) * (3/4) * (45 * zeta(3) / (2 pi^4 g_*)) * sum_a q_a
-    # (15 / (4 pi^2 g_*)) * zeta(3) / (2 * (3/4)?) — standard Y_eq^{fermion, 1 dof} = (3/4)*zeta(3)/pi^2 * 45/(2 pi^2 g_*)
+    # Convert q_a = L_a / n_eq^{1 dof} to Y_B = -(28/79) * Y_eq^{1f} * sum_a q_a
     Y_eq_1f = (3.0 / 4.0) * 1.2020569031595942 * 45.0 / (2.0 * math.pi**4 * g_star)
     Y_B = -(28.0 / 79.0) * Y_eq_1f * float(np.sum(q_f))
-    # Washout parameter K_eff = Tr[GN] * 1 = gam_pref * Tr[FF_N]
+    # Exact generalized lepton-number conservation residual: Tr(R_N - R_Nb) - sum_a q_a == 0
+    L_tilde_res = float(np.real(np.trace(RN_f - RNb_f)) - np.sum(q_f))
+    # Washout parameter K_eff = Tr[GN] = gam_pref * Tr[FF_N]
     washout_K = float(gam_pref * np.real(np.trace(FF_N)))
     # Check trace positivity / equilibration ceiling: eigenvalues of RN_f in [0, 1 + 1e-6]
     eigs_RN = sorted(float(np.real(e)) for e in np.linalg.eigvalsh(0.5 * (RN_f + RN_f.conj().T)))
@@ -237,6 +265,11 @@ def run_ars_qke_benchmark(M_N_gev: float = 2.0, dM_over_M: float = 1e-8,
         "z_osc": z_osc,
         "z0": z0,
         "washout_parameter_at_TEW": washout_K,
+        "spectator_matrix_S_diag": float(S_spec[0, 0]),
+        "spectator_matrix_S_offdiag": float(S_spec[0, 1]),
+        "includes_back_reaction": True,
+        "generalized_L_tilde_residual": L_tilde_res,
+        "chemical_eq_fixed_point_rel_rhs": eq_fixed_max,
         "q_final_e_mu_tau": [float(x) for x in q_f],
         "Y_B_final": Y_B,
         "abs_Y_B_over_Y_B_obs": abs(Y_B) / float(C.Y_B_OBS),
@@ -474,10 +507,33 @@ def compute_open_window_areas() -> Dict[str, object]:
             (min(0.0, interp_loglog_envelope(float(lm), FUTURE_REACH_UE2[1]["points"]) + shift_log_fe) - math.log10(msum / (10.0**float(lm))))
             for lm in grid_logM if 10.0 <= 10.0**float(lm) <= 50.0
         )
+        # Also locate where U_BBN_pair(0.02 s) crosses current LNC lab upper bound (showing viable room below M_cross!)
+        bbn_lab_cross = None
+        prev_d = None
+        prev_M = None
+        for lm in grid_logM:
+            M = 10.0 ** float(lm)
+            if M > 3.0:
+                break
+            u_b, _ = solve_bbn_floor(mp.mpf(str(M)), f_vec, mp.mpf("0.02"), majorana=True, n_degenerate_states=2)
+            hi_c = 0.0
+            for b in EXPERIMENTAL_UPPER_BOUNDS_UE2:
+                if b["name"] == "ATLAS_2025_prompt_W":
+                    continue
+                v = interp_loglog_envelope(float(lm), b["points"])
+                if math.isfinite(v):
+                    hi_c = min(hi_c, v + shift_log_fe)
+            d_val = math.log10(float(u_b)) - hi_c
+            if prev_d is not None and prev_d > 0 and d_val <= 0:
+                t = prev_d / (prev_d - d_val)
+                bbn_lab_cross = round(prev_M * ((M / prev_M) ** t), 4)
+                break
+            prev_d, prev_M = d_val, M
         results_by_bm[bkey] = {
             "ordering": ordering,
             "f_e_mu_tau": [round(float(x), 6) for x in f_vec],
             "ewpo_2NSS_Tr_U2_max_above_MZ": ewpo_tr_max,
+            "bbn_pair_equals_lab_LNC_crossing_GeV": bbn_lab_cross,
             "LNV_ATLAS_included": {
                 "area_open_current_dex2": round(area_cur_lnv, 4),
                 "area_open_post_SHiP_dex2": round(area_ship_lnv, 4),
@@ -543,13 +599,20 @@ def main() -> None:
     assert abs(ars_runs[5]["Y_B_final"] + ars_runs[1]["Y_B_final"]) <= 1e-3 * abs(ars_runs[1]["Y_B_final"]) + 1e-18, (
         f"CP flip failed: {ars_runs[1]['Y_B_final']} vs {ars_runs[5]['Y_B_final']}"
     )
-    # Check physical positivity: eigenvalues of RN_final in [-1e-5, 1.0001]
+    # Check physical positivity, exact L_tilde conservation, equilibrium fixed point & washout turnover
     for ar in ars_runs:
         assert -1e-5 <= ar["RN_final_eigenvalues"][0] and ar["RN_final_eigenvalues"][1] <= 1.0001, (
             f"RN eigenvalues out of [0,1]: {ar['RN_final_eigenvalues']}"
         )
-    # Check washout scaling: U2=3e-9 has >250x higher washout parameter than U2=1e-11
+        assert abs(ar["generalized_L_tilde_residual"]) < 1e-9, (
+            f"Generalized L_tilde violated: {ar['generalized_L_tilde_residual']}"
+        )
+        assert ar["chemical_eq_fixed_point_rel_rhs"] < 1e-13, (
+            f"Chemical eq fixed point failed: {ar['chemical_eq_fixed_point_rel_rhs']}"
+        )
+    # Check washout scaling & turnover: U2=3e-9 has >250x higher washout K than 1e-11 and lower Y_B than U2=1e-9
     assert ars_runs[3]["washout_parameter_at_TEW"] > 250 * ars_runs[0]["washout_parameter_at_TEW"]
+    assert ars_runs[2]["Y_B_final"] > ars_runs[3]["Y_B_final"] > 0
 
     window = compute_open_window_areas()
 

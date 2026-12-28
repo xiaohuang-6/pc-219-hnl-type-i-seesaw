@@ -137,18 +137,18 @@ def main() -> None:
     ))
 
     # 5. Blennow+ 2306.01040v1 Table 4 & Table 6 relation |theta_a|^2 = 2 * eta_aa
-    # Check consistency between Table 6 |eta_e mu| (LFV) and MEG II 2023 (3.1e-13) used in 2023 paper!
-    alpha_em = mp.mpf(1) / mp.mpf(C.ALPHA_EM_MZ_INV)
-    eta_emu_from_meg2023 = mp.sqrt(mp.mpf("4.2e-13") * 2 * mp.pi / (3 * alpha_em))  # MEG 2016: 4.2e-13 used in 2306.01040!
+    # Check consistency between Table 6 |eta_e mu| (LFV) and MEG 2016 (4.2e-13) using real-photon alpha(0)!
+    alpha_0 = mp.mpf(1) / mp.mpf(C.ALPHA_EM_0_INV)
+    eta_emu_from_meg2016 = mp.sqrt(mp.mpf("4.2e-13") * 2 * mp.pi / (3 * alpha_0))  # MEG 2016: 4.2e-13 used in 2306.01040!
     rows_calc.append(calc_row(
         "BFHL23_table6_eta_emu_LFV",
         "arXiv:2306.01040v1",
         "Table 6 (G-SS LFV 95% CL: |eta_e_mu| < 1.2e-5)",
-        "|eta_e_mu| upper bound from MEG BR(mu->e gamma) < 4.2e-13 at M_N >> M_W",
+        "|eta_e_mu| upper bound from MEG BR(mu->e gamma) < 4.2e-13 at M_N >> M_W (alpha(0))",
         "1.2e-5",
-        eta_emu_from_meg2023,
+        eta_emu_from_meg2016,
         0.15,
-        "Compare exact large-M_N dipole relation sqrt(2 pi BR / (3 alpha_em)) against printed 1.2e-5 (95% CL vs 90% CL scaling!).",
+        "Compare exact large-M_N dipole relation sqrt(2 pi BR / (3 alpha(0))) against printed 1.2e-5 (95% CL vs 90% CL scaling!).",
     ))
 
     # 6. MEG II 2025 improvement factor in |eta_e_mu| bound (2504.15711 vs 2310.12614)
