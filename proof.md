@@ -48,18 +48,20 @@ For $n=2$ ($m_{\min}=0$, active indices $(a,b)=(2,3)$ for NO and $(1,2)$ for IO,
 
 ### 1.2 Certified 80-dps `python-flint` Arb Flavor-Ratio Triangle Bounds ($n=2$, $M_1=M_2$)
 
-Using priority-queue branch-and-bound in 80-dps `python-flint 0.9.0` Arb interval arithmetic (outer enclosures guaranteed to contain the true global extrema across the full $3\sigma$ parameter boxes, including $\delta_{\mathrm{CP}}$ endpoint handling for NO):
+Using priority-queue branch-and-bound in 80-dps `python-flint 0.9.0` Arb interval arithmetic with: (i) initial parameter boxes constructed directly in outward-rounded `arb` from published NuFIT decimal strings (including exact rational checks for $\cos\delta_{\mathrm{CP}}$ multiples of $180^\circ$ and exact $\mathrm{arb}$ monotonicity endpoint slices for NO $\mu,\tau$ max mode, verified via SymPy), (ii) exact `arb`-validated witnesses inside the initial box, (iii) pruning purely in exact `arb` (no floating-point fudge factor), (iv) termination taking the exact `arb` extreme over **all** remaining boxes (`heap` $\cup$ `done_boxes` $\cup$ witness; floating-point keys are priority hints only), and (v) exact `Fraction`-verified `ROUND_FLOOR`/`ROUND_CEILING` decimal endpoints:
 
-| Dataset ($3\sigma$ with $\delta_{\mathrm{CP}}$) | $f_e$ range | $f_\mu$ range | $f_\tau$ range |
+| Dataset ($3\sigma$ with $\delta_{\mathrm{CP}}$) | $f_e$ certified outer range | $f_\mu$ certified outer range | $f_\tau$ certified outer range |
 |---|---|---|---|
-| **NO — NuFIT 6.0 `IC24` (with SK)** | $[0.0025797,\; 0.136569]$ | $[0.107534,\; 0.873165]$ | $[0.096142,\; 0.859592]$ |
-| NO — NuFIT 6.0 `IC19` (no SK) | $[0.002565,\; 0.136149]$ | $[0.104953,\; 0.880160]$ | $[0.090373,\; 0.862773]$ |
-| **NO — NuFIT 6.1 (Nov 2025, with SK)** | $[0.003244,\; 0.132529]$ | $[0.110176,\; 0.868504]$ | $[0.099248,\; 0.855446]$ |
-| **IO — NuFIT 6.0 `IC24` (with SK)** | $[0.022760,\; 0.954249]$ | $[0.0,\; 0.572681]$ | $[0.0,\; 0.596029]$ |
-| IO — NuFIT 6.0 `IC19` (no SK) | $[0.022771,\; 0.954333]$ | $[0.0,\; 0.576214]$ | $[0.0,\; 0.608359]$ |
-| **IO — NuFIT 6.1 (Nov 2025, with SK)** | $[0.027873,\; 0.948545]$ | $[0.0,\; 0.572270]$ | **$[9.778\times 10^{-5},\; 0.594413]$** |
+| **NO — NuFIT 6.0 `IC24` (with SK)** | $[0.00258169,\; 0.13656880]$ | $[0.10753448,\; 0.87316525]$ | $[0.09614214,\; 0.85959202]$ |
+| NO — NuFIT 6.0 `IC19` (no SK) | $[0.00257131,\; 0.13614912]$ | $[0.10495315,\; 0.88016061]$ | $[0.09037332,\; 0.86277367]$ |
+| **NO — NuFIT 6.1 (Nov 2025, with SK)** | $[0.00325962,\; 0.13252934]$ | $[0.11017695,\; 0.86850459]$ | $[0.09924844,\; 0.85544620]$ |
+| **IO — NuFIT 6.0 `IC24` (with SK)** | $[0.02275998,\; 0.95424897]$ | $[0.0,\; 0.57197765]$ | $[0.0,\; 0.59531214]$ |
+| IO — NuFIT 6.0 `IC19` (no SK) | $[0.02277175,\; 0.95433326]$ | $[0.0,\; 0.57541694]$ | $[0.0,\; 0.60767695]$ |
+| **IO — NuFIT 6.1 (Nov 2025, with SK)** | $[0.02787336,\; 0.94854524]$ | $[0.0,\; 0.57173518]$ | **$[9.46485\times 10^{-5},\; 0.59387619]$** |
 
-**Key finding (NuFIT 6.0 $\to$ 6.1 shift):** Tightening $\sin^2\theta_{12}$ to $[0.2893, 0.3295]$ in NuFIT 6.1 (Nov 2025) raises the NO $f_e^{\min}$ floor by $+25.8\%$ ($0.00258 \to 0.00324$), raises IO $f_e^{\min}$ by $+22.5\%$ ($0.02276 \to 0.02787$), and **lifts IO $f_\tau^{\min}$ strictly above zero** (certified Arb enclosure $[9.7782549\times 10^{-5},\; 1.4558539\times 10^{-4}]$). For free $\delta_{\mathrm{CP}}\in[0,2\pi)$ under NuFIT 6.0 `IC24`, $f_e$ is strictly unchanged (independent of $\delta_{\mathrm{CP}}$) and IO $f_\mu^{\max}, f_\tau^{\max}$ widen slightly to $0.573660, 0.596719$.
+*(All `NO` bounds and all `IO` `min`/`f_e max` bounds terminate by `tol_or_pruned` with width $\le 5\times 10^{-5}$; `IO` `f_mu max` and `f_tau max` hit `max_iters=16000` with certified width $0.0015\text{–}0.0027$ across all $\sim 15{,}600$ remaining boxes. Displayed table endpoints are outward-rounded from the exact 16-sig-digit JSON enclosures in `data/results_t1.json`.)*
+
+**Key finding (NuFIT 6.0 $\to$ 6.1 shift):** Tightening $\sin^2\theta_{12}$ to $[0.2893, 0.3295]$ in NuFIT 6.1 (Nov 2025) raises the NO $f_e^{\min}$ floor by $+26.3\%$ ($0.0025817 \to 0.0032596$), raises IO $f_e^{\min}$ by $+22.5\%$ ($0.022760 \to 0.027873$), and **lifts IO $f_\tau^{\min}$ strictly above zero** (certified outward-rounded Arb enclosure $[9.464853656027116\times 10^{-5},\; 1.440302791873721\times 10^{-4}]$). For free $\delta_{\mathrm{CP}}\in[0,2\pi)$ under NuFIT 6.0 `IC24`, $f_e$ is strictly unchanged (independent of $\delta_{\mathrm{CP}}$) and IO $f_\mu^{\max}, f_\tau^{\max}$ have certified upper bounds $0.572795, 0.595899$ (enclosures $[0.569933, 0.572795]$ and $[0.593199, 0.595899]$). All 108 witness parameter tuples (`best_fit`, `three_sigma_with_dcp`, `three_sigma_free_dcp` across all 6 datasets) are independently validated via exact `Fraction` box containment and 80-dps `arb` re-evaluation in `check_all.py` `T02` (`bad_enclosures=0`).
 
 ### 1.3 Corollary 1b — Exact $n=3$ Null-Vertex Octant Theorem
 
@@ -102,7 +104,15 @@ For $M_1 = M_2 = M_N$, $\delta m_\nu^{\mathrm{1L}}$ is strictly proportional to 
 | 10.0 (IO) | $10^{-4}$ | $8.050\times 10^{-7}$ | $1.775\times 10^{-3}$ | $2.021\times 10^{-8}$ |
 | 1000.0 | $10^{-2}$ | $3.535\times 10^{-8}$ | **$28.322$** | $1.511\times 10^{-9}$ |
 
-Requiring $\|\delta m_\nu^{\mathrm{1L}}\| \le 0.05\,\mathrm{eV}$ without fine-tuned cancellation against tree-level gives a strict 1-loop naturalness ceiling for unprotected $\Delta M \sim M_N$: $U^2 \le 8.68\times 10^{-3}$ ($0.1\,\mathrm{GeV}$), $1.30\times 10^{-5}$ ($1\,\mathrm{GeV}$), $2.59\times 10^{-8}$ ($10\,\mathrm{GeV}$), $1.20\times 10^{-10}$ ($100\,\mathrm{GeV}$), and $2.57\times 10^{-12}$ ($1\,\mathrm{TeV}$). At $U^2 = 10^{-6}$, naturalness enforces $\Delta M/M_N \le 1.00\times 10^{-2}$ ($10\,\mathrm{GeV}$), $6.02\times 10^{-5}$ ($100\,\mathrm{GeV}$), and $1.81\times 10^{-6}$ ($1\,\mathrm{TeV}$).
+Requiring both mass-dependent mixing columns $y_I \equiv \sqrt{M_I}\,\theta_I$ and the **full $n=2$ seesaw relation** $y_1 y_1^T + y_2 y_2^T = -m_\nu^{\mathrm{tree}}$ gives identically (writing $h(M) \equiv [3 F(M, m_Z) + F(M, m_H)]/(16\pi^2 v^2)$, verified against `hep-ph/0207229v2` Eqs. (48)–(49) prefactor $+1/(16\pi^2 v^2)$):
+$$\delta m_\nu^{\mathrm{1L}} = -h(M_2)\,m_\nu^{\mathrm{tree}} + \big[h(M_1) - h(M_2)\big]\,y_1 y_1^T.$$
+This exact rewrite matches direct 2-column evaluation at $M_N = 100\,\mathrm{GeV}, \Delta M/M_N = 10^{-4}, U^2 = 3.535\times 10^{-7}$ to relative error $1.14\times 10^{-77}$. Since $U^2 = \|y_1\|^2/M_1 + \|y_2\|^2/M_2$ and $\|y_1\|^2 - \|y_2\|^2 = (m_a - m_b)\cos(2x)$, in the large-mixing regime ($U^2 \gg U_{\mathrm{seesaw}}^2$) we have $\|y_1 y_1^T\|_F = \|y_1\|^2 \simeq \frac{M_1 M_2}{M_1+M_2}\,U^2$, giving the splitting-driven 1-loop norm:
+$$\|\delta m_\nu^{\mathrm{1L,split}}\|_F \simeq \frac{M_1 M_2}{M_1+M_2}\,|h(M_2) - h(M_1)|\,U^2 \xrightarrow{\Delta M \ll M_N} \frac{U^2}{2}\,\frac{|\Delta M|}{M_N}\,\big[M_N^2 h'(M_N)\big].$$
+The linearized quasi-Dirac formula agrees with full 80-dps Casas–Ibarra at $M_N = 100\,\mathrm{GeV}, \Delta M/M_N = 10^{-4}$ to relative error $8.69\times 10^{-7}$ (whereas the **withdrawn** prior naive single-column estimate $U^2 M_N \frac{d}{dM}[M h(M)]$ omitted both the factor $1/2$ and the seesaw cancellation, overestimating by $4.00\times$ at $100\,\mathrm{GeV}$).
+
+Imposing $\|\delta m_\nu^{\mathrm{1L,split}}\|_F \le 0.05\,\mathrm{eV}$ yields the following **no-fine-tuning naturalness benchmarks** (explicitly **not** an unconditional strict ceiling, since tuning against $m_\nu^{\mathrm{tree}}$ or hierarchical $M_2 \gg M_1$ with small $\mathrm{Im}\,\omega$ evades it):
+- Finite $\mathcal{O}(1)$ splitting $(M_1, M_2) = (M_N/2, 3 M_N/2)$: $U^2 \lesssim 1.26\times 10^{-2}$ ($0.1\,\mathrm{GeV}$), $1.97\times 10^{-5}$ ($1\,\mathrm{GeV}$), $4.44\times 10^{-8}$ ($10\,\mathrm{GeV}$), $3.21\times 10^{-10}$ ($100\,\mathrm{GeV}$), $1.51\times 10^{-11}$ ($1\,\mathrm{TeV}$). (For $(M_N, 2 M_N)$: $5.01\times 10^{-3}, 8.15\times 10^{-6}, 2.06\times 10^{-8}, 2.12\times 10^{-10}, 1.31\times 10^{-11}$.)
+- Quasi-Dirac limit at $U^2 = 10^{-6}$: $|\Delta M|/M_N \lesssim 3.26\times 10^{-2}$ ($10\,\mathrm{GeV}$), $2.40\times 10^{-4}$ ($100\,\mathrm{GeV}$), and $1.23\times 10^{-5}$ ($1\,\mathrm{TeV}$). *(At fixed $U_e^2 = 10^{-6}$ in an oscillation-compatible seesaw, $U^2 = U_e^2/f_e \ge U_e^2$, tightening these benchmarks further by $f_e$.)*
 
 ---
 
@@ -111,18 +121,20 @@ Requiring $\|\delta m_\nu^{\mathrm{1L}}\| \le 0.05\,\mathrm{eV}$ without fine-tu
 Reproduced by `scripts/prove_theorem_3.py` $\to$ `data/results_t3.json` (50-dps `mpmath` + `SymPy`).
 
 1. **Shrock helicity factor (first-principles V–A derivation).** For $P^\pm \to \ell^\pm N$ with $x_\ell = m_\ell^2/m_P^2$, $x_N = m_N^2/m_P^2$, SymPy spinor-trace algebra proves $\rho(x_\ell, x_N) = \lambda^{1/2}(1, x_\ell, x_N)\,[x_\ell + x_N - (x_\ell - x_N)^2] / [x_\ell(1-x_\ell)^2]$, with $\rho(x_\ell, 0) = 1$ identically and lifting of chiral suppression reaching $\rho_{\pi\to eN}(80\,\mathrm{MeV}) = 1.105\times 10^4$. (Shrock's 1981 PRD 24, 1232 PDF is paywalled; citation verified via Crossref and ref. [13] of `arXiv:2203.08039v1`.)
-2. **Full partial and total widths.** Implementing Bondarenko et al. (`arXiv:1805.08567`, Eqs. (3.5)–(3.9), Tables 3, 8, 9), closed-form 3-body phase-space kernels agree with direct 1D quadrature at $x=0.2$ to $|I_1^{\mathrm{cls}} - I_1^{\mathrm{quad}}| = 1.34\times 10^{-51}$ and $|I_2^{\mathrm{cls}} - I_2^{\mathrm{quad}}| = 6.68\times 10^{-52}$ (explicitly confirming the factor-of-2 convention in Table 3 $C_2$ vs $I_2$). Above $m_H$, two-body EW decays reproduce the Goldstone Equivalence Theorem at $M_N = 10\,\mathrm{TeV}$ ($\Gamma_Z/\Gamma_W = 0.500000$, $\Gamma_H/\Gamma_W = 0.499843$). Majorana total widths equal exactly $2\times$ Dirac total widths across all mass regimes.
-3. **BBN lifetime floor ($\tau_N = 0.02\,\mathrm{s}$, Boyarsky et al. `arXiv:2008.00749v2`).** Requiring $\tau_N \le 0.02\,\mathrm{s}$ (for $M_N > m_\pi$) intersects the degenerate $n=2$ seesaw floor at:
+2. **Full partial and total widths (smooth across the $W/Z$ thresholds).** Implementing Bondarenko et al. (`arXiv:1805.08567`, Eqs. (3.5)–(3.9), Tables 3, 8, 9), closed-form 3-body phase-space kernels agree with direct 1D quadrature at $x=0.2$ to $|I_1^{\mathrm{cls}} - I_1^{\mathrm{quad}}| = 1.34\times 10^{-51}$ and $|I_2^{\mathrm{cls}} - I_2^{\mathrm{quad}}| = 6.68\times 10^{-52}$ (explicitly confirming the factor-of-2 convention in Table 3 $C_2$ vs $I_2$). For $M_N \ge 15\,\mathrm{GeV}$, off-shell/on-shell $W^*$ and $Z^*$ decays are integrated via normalized fixed-width Breit–Wigner propagators (exact Cauchy tangent substitution $s = m_B^2 + m_B \Gamma_B^{\mathrm{tree}}\tan t$ plus damped non-resonant CC–NC interference using the exact destructive factor $C_3 - C_1 - 1 = 2\sin^2\theta_W - 1$ for $\nu_\alpha \ell_\alpha^+ \ell_\alpha^-$), eliminating the prior discontinuity and $\Gamma=0$ artifact at $M_N = m_W$ (`14.999 -> 15.001 GeV` ratio `1.0011`, strictly positive and monotone across `50 -> 80.3625 -> 81 -> 91.1879 -> 100 -> 200 GeV`: $\Gamma_{\mathrm{Maj}}(U^2=1) = 2.371\times 10^{-4},\; 6.557\times 10^{-3},\; 7.490\times 10^{-3},\; 7.303\times 10^{-2},\; 0.2203,\; 8.139\,\mathrm{GeV}$). At $M_N = 10\,\mathrm{TeV}$, two-body EW decays reproduce the Goldstone Equivalence Theorem ($\Gamma_Z/\Gamma_W = 0.499403$, $\Gamma_H/\Gamma_W = 0.500037$). Majorana total widths equal exactly $2\times$ Dirac total widths across all mass regimes.
+3. **BBN lifetime floor applied to EACH state ($\tau_{N_I} \le 0.02\,\mathrm{s}$ for $M_N > m_\pi$, Boyarsky et al. `arXiv:2008.00749v2`).** Boyarsky et al. derive $0.023\text{–}40\,\mathrm{s}$ excluded for $m_N > 140\,\mathrm{MeV}$ (abstract quotes $\tau_N < 0.02\,\mathrm{s}$) explicitly for a quasi-Dirac pair of two nearly-degenerate HNLs. Each Majorana mass eigenstate $N_1, N_2$ carries $U_I^2 = U_{\mathrm{tot}}^2/2$, so enforcing $\tau_{N_I} \le 0.02\,\mathrm{s}$ on **each** state requires $U_{\mathrm{tot}}^2 \ge 2\,U_{\mathrm{1\text{-}state,Maj}}^2 = U_{\mathrm{Dirac}}^2$ (factor of $2$ above the withdrawn single-state crossing). Below $m_\pi = 0.1396\,\mathrm{GeV}$, the meson-driven $0.02\,\mathrm{s}$ bound does **not** apply (marked `N/A_below_m_pi` in `data/results_t3.json`; cf. Sabti et al. `2006.07387`). Using exact **oscillation-compatible** $n=2$ Casas–Ibarra flavor vectors (NuFIT 6.0 `IC24` with SK, $\mathrm{Im}\,\omega \gg 1$):
 
-| Flavor pattern | NO crossing $M_{\mathrm{BBN}}^{\min}$ [GeV] | IO crossing $M_{\mathrm{BBN}}^{\min}$ [GeV] |
-|---|---|---|
-| Pure $e$ $(1,0,0)$ | $1.122$ | $0.985$ |
-| Pure $\mu$ $(0,1,0)$ | $1.130$ | $0.997$ |
-| Pure $\tau$ $(0,0,1)$ | $1.422$ | $1.248$ |
-| NO benchmark $(0.06, 0.47, 0.47)$ | $1.221$ | $1.084$ |
-| IO benchmark $(0.48, 0.26, 0.26)$ | $1.179$ | $1.034$ |
+| Oscillation-compatible $n=2$ flavor vector $(f_e, f_\mu, f_\tau)$ | Per-state crossing $M_{\mathrm{BBN}}^{\min}$ [GeV] |
+|---|---|
+| NO best fit, $\eta = 0$: $(0.0939, 0.4405, 0.4656)$ | $1.450$ |
+| NO best fit, $\eta = \pi/2$: $(0.0141, 0.7690, 0.2169)$ | $1.383$ |
+| NO best fit, $f_\mu^{\max}$: $(0.0129, 0.7693, 0.2178)$ | $1.383$ |
+| NO best fit, $f_\tau^{\max}$: $(0.0321, 0.4721, 0.4958)$ | $1.460$ |
+| IO best fit, $\eta = 0$ ($= f_\tau^{\max}$): $(0.4874, 0.1576, 0.3550)$ | $1.240$ |
+| IO best fit, $\eta = \pi/2$: $(0.9388, 0.0277, 0.0336)$ | $1.181$ |
+| IO best fit, $f_\mu^{\max}$: $(0.4913, 0.3041, 0.2046)$ | $1.207$ |
 
-(At $M_N = 0.20, 0.50, 1.00, 2.00, 10.0\,\mathrm{GeV}$ for pure $e$ Majorana, $U_{\mathrm{BBN}}^2(0.02\,\mathrm{s}) = 1.04\times 10^{-7},\; 1.88\times 10^{-9},\; 9.31\times 10^{-11},\; 2.83\times 10^{-12},\; 6.19\times 10^{-16}$. For Dirac HNLs the required $U^2$ doubles.)
+*(Pure $e, \mu, \tau$ are strictly excluded in the minimal $n=2$ degenerate seesaw by Theorem 1; their former crossings `0.985–1.422 GeV` are withdrawn as $n=2$ seesaw bounds and retained in `data/results_t3.json` solely as non-seesaw single-flavor references: per-state `1.326/1.174`, `1.334/1.181`, `1.693/1.485 GeV` for NO/IO pure $e,\mu,\tau$. At $M_N = 1.0\,\mathrm{GeV}$ for `NO_bf_eta0`, $U_{\mathrm{BBN,pair}}^2(0.02\,\mathrm{s}) = 2.75\times 10^{-10}$, exactly $2\times$ the single-state value $1.37\times 10^{-10}$.)*
 
 ---
 
@@ -134,7 +146,22 @@ Using the exact tree-level seesaw identity $\sum_i U_{ei}^2 m_i + \sum_I \theta_
 $$m_{\beta\beta}^{\mathrm{eff}} = \left| -\sum_{I=1}^n \theta_{eI}^2 \frac{M_I^3}{\Lambda_\beta^2 + M_I^2} \right|.$$
 - **Degenerate $M_1 = M_2 = M_N$:** $m_{\beta\beta}^{\mathrm{eff}} = |m_{\beta\beta}^{\mathrm{active}}|\, M_N^2 / (\Lambda_\beta^2 + M_N^2)$, suppressing $0\nu\beta\beta$ as $M_N^2/\Lambda_\beta^2$ for $M_N \ll \Lambda_\beta$ (note the inversion of the $\Lambda_\beta$ uncertainty band below $100\,\mathrm{MeV}$: $\Lambda_\beta = 100\,\mathrm{MeV}$ yields a *larger* $m_{\beta\beta}^{\mathrm{eff}}$ than $250\,\mathrm{MeV}$!) and recovering active $n=2$ intervals NO $[1.496, 3.717]\,\mathrm{meV}$ and IO $[18.199, 48.216]\,\mathrm{meV}$ for $M_N \gg \Lambda_\beta$.
 - **Exact destructive-interference sign-flip surface ($M_1 \neq M_2$):** Setting $m_{\beta\beta}^{\mathrm{eff}} = 0$ gives an exact closed-form quadratic in $t = \tan\omega$ with roots verified to $m_{\beta\beta}^{\mathrm{eff}} \le 1.06\times 10^{-82}\,\mathrm{eV}$ for $(M_1, M_2) = (0.05, 1.0)$ and $(0.1, 10.0)\,\mathrm{GeV}$ in both NO and IO.
-- **KamLAND-Zen complete dataset (`arXiv:2406.11438v2`, $T_{1/2}^{0\nu} > 3.8\times 10^{26}\,\mathrm{yr}$, $28\text{–}122\,\mathrm{meV}$) vs 1-loop naturalness at $U_e^2 = 10^{-6}$:** For a quasi-Dirac pair ($M_{1,2} = M_N \mp \Delta M/2$), linear expansion yields $m_{\beta\beta}^{\mathrm{eff}} \simeq |\theta_{e1}|^2 |\Delta M| M_N^2 (3\Lambda_\beta^2 + M_N^2)/(\Lambda_\beta^2 + M_N^2)^2$. At $M_N = 10\,\mathrm{GeV}$, KamLAND-Zen enforces $\Delta M/M_N \le [5.60\times 10^{-6},\; 2.44\times 10^{-5}]$ (**$\sim 400\times$ tighter** than 1-loop naturalness $1.00\times 10^{-2}$); at $100\,\mathrm{GeV}$, $\le [5.60\times 10^{-7},\; 2.44\times 10^{-6}]$ (**$\sim 25\times$ tighter** than $6.02\times 10^{-5}$).
+- **KamLAND-Zen complete dataset (`arXiv:2406.11438v2`, $T_{1/2}^{0\nu} > 3.8\times 10^{26}\,\mathrm{yr}$, $28\text{–}122\,\mathrm{meV}$) vs rederived 1-loop naturalness at $U_e^2 = 10^{-6}$:** Writing $y_{eI} \equiv \sqrt{M_I}\,\theta_{eI}$ and enforcing the **full seesaw relation** $y_{e1}^2 + y_{e2}^2 = -m_{ee}^{\mathrm{active}}$ gives identically:
+  $$m_{\beta\beta}^{\mathrm{eff}} = \left| m_{ee}^{\mathrm{active}}\,k(M_2) + y_{e1}^2\big[k(M_2) - k(M_1)\big] \right|, \qquad k(M) \equiv \frac{M^2}{\Lambda_\beta^2 + M^2}.$$
+  For a quasi-Dirac pair ($M_{1,2} = M_N \mp \Delta M/2$) with both mass-dependent mixing columns ($|y_{e1}|^2 = \frac{M_1 M_2}{M_1+M_2}\,U_e^2 \simeq \frac{U_e^2}{2}\,M_N$), the splitting term simplifies to:
+  $$|m_{\beta\beta}^{\mathrm{split}}| \simeq U_e^2\,\frac{\Lambda_\beta^2 M_N^2}{(\Lambda_\beta^2 + M_N^2)^2}\,|\Delta M| \xrightarrow{M_N \gg \Lambda_\beta} U_e^2\,\frac{\Lambda_\beta^2}{M_N}\,\frac{|\Delta M|}{M_N},$$
+  **decoupling as $1/M_N$** for fixed $\Delta M/M_N$ (verified against full 80-dps Casas–Ibarra at $10\,\mathrm{GeV}, \Delta M/M_N = 10^{-3}$ to relative error $1.75\times 10^{-6}$). This withdraws the prior mass-independent estimate $\frac{U_e^2}{2}\Delta M$ and its "`~400x` / `~25x` tighter" claims. At $U_e^2 = 10^{-6}$ and $\Lambda_\beta = 159\,\mathrm{MeV}$ (split-only $|m_{\beta\beta}^{\mathrm{split}}| \le m_{\beta\beta}^{\max}$; conservative triangle bound adds $|m_{ee}^{\mathrm{active}}| k(M_N)$):
+
+  | $M_N$ [GeV] | KLZ split-only $|\Delta M|/M_N$ (`28–122 meV`) | With worst-case IO active (`122 meV`) | Rederived T2 (`U^2=10^{-6}`) | Ratio `T2/T4` (`28 / 122 meV`) |
+  |---|---|---|---|---|
+  | $0.1$ | $[1.38\times 10^{-3},\; 6.01\times 10^{-3}]$ | $\le 6.68\times 10^{-3}$ | $1.0$ | $6.79\times 10^6 / 1.56\times 10^6$ |
+  | $0.3$ | $[5.45\times 10^{-4},\; 2.38\times 10^{-3}]$ | $\le 3.11\times 10^{-3}$ | $1.0$ | $7.68\times 10^5 / 1.76\times 10^5$ |
+  | $1.0$ | $[1.16\times 10^{-3},\; 5.07\times 10^{-3}]$ | $\le 7.03\times 10^{-3}$ | $1.0$ | $1.26\times 10^4 / 2.88\times 10^3$ |
+  | $3.0$ | $[3.34\times 10^{-3},\; 1.46\times 10^{-2}]$ | $\le 2.03\times 10^{-2}$ | $0.739$ | $221 / 50.7$ |
+  | $10.0$ | $[1.11\times 10^{-2},\; 4.83\times 10^{-2}]$ | $\le 6.74\times 10^{-2}$ | $3.26\times 10^{-2}$ | **$2.95 / 0.676$ (crossover)** |
+  | $100.0$ | $[0.111,\; 0.483]$ | $\le 0.673$ | $2.40\times 10^{-4}$ | **$2.17\times 10^{-3} / 4.98\times 10^{-4}$ (T2 tighter)** |
+
+  Thus $0\nu\beta\beta$ dominates near $M_N \sim \Lambda_\beta$–$3\,\mathrm{GeV}$, crosses T2 near $10\,\mathrm{GeV}$, and becomes **orders of magnitude weaker** than 1-loop naturalness at $100\,\mathrm{GeV}$ (even before enforcing $U^2 = U_e^2/f_e \ge U_e^2$ in T2).
 
 ---
 
@@ -157,12 +184,15 @@ Reproduced by `scripts/prove_theorem_5.py` $\to$ `data/results_t5.json`.
 
 *(Caveat: single-mode momentum-averaged benchmark illustrating dynamical scaling; full momentum-resolved ARS/resonant windows are taken from `1609.09069v2`, `2008.13771`, and `2103.16545`.)*
 
-4. **Joint viable window area (pure-$e$, $M_N \in [0.1, 100]\,\mathrm{GeV}$).** Combining conservative envelopes pinned to PIENU (`1712.03275v4`), NA62 (`2507.07345v2`, `2005.09575v2`), T2K ND280 (`1902.07598v2`), CHARM/PS191/BEBC & DELPHI (`2203.08039v1`), CMS displaced lepton-jet (`2407.10717v2`), ATLAS prompt $W$ (`2508.20929v2`), and Blennow+ Table 6 EWPO against $\max(\text{seesaw floor}, \text{BBN }0.02\,\mathrm{s})$:
-   - **Current open area:** **`12.4327 dex^2`** (NO), **`11.9825 dex^2`** (IO).
-   - **Post-SHiP (`arXiv:2504.06692`, ECN3 15 yr):** **`9.5544 dex^2`** (NO) — closes **`23.15%`** of the 3-decade mass window and drives down to $10^{-10}$ near $1.8\,\mathrm{GeV}$ (within $0.49\,\mathrm{dex}$ of the NO seesaw floor and $0.26\,\mathrm{dex}$ of IO).
-   - **Post-SHiP + FCC-ee ($Z$-pole DV, `2203.08039v1`):** **`2.4763 dex^2`** (NO) — closes **`80.08%`** of the window and **reaches/crosses the IO seesaw floor** near $18\text{–}32\,\mathrm{GeV}$ (within $0.18\,\mathrm{dex}$ of NO at $17.8\,\mathrm{GeV}$). Above $M_Z$, a $\sim 9.5\,\mathrm{dex}$ gap remains open below the non-unitarity wall.
+4. **Illustrative oscillation-compatible viable window estimates ($M_N \in [0.15, 80.0]\,\mathrm{GeV}$, total $U^2$).** The prior pure-$e$ $[0.1, 100]\,\mathrm{GeV}$ area (`12.4327 -> 9.5544 -> 2.4763 dex^2`; `23.15% / 80.08%` closed) is **withdrawn** because pure-$e$ is incompatible with $n=2$ oscillations, $\tau_N \le 0.02\,\mathrm{s}$ does not apply below $m_\pi$ and missed the per-state factor of $2$, and EFT non-unitarity bounds apply only above $M_Z$. Instead, projecting conservative $U_e^2$-only envelopes (PIENU, NA62, T2K ND280, CHARM/PS191/BEBC, DELPHI, CMS `2407.10717v2`, ATLAS `2508.20929v2`, SHiP `2504.06692`, FCC-ee `2203.08039v1`) conservatively onto total $U^2$ via $U_{\mathrm{tot}}^2 < U_{e,\lim}^2 / f_e$ (ignoring extra $\mu,\tau$ sensitivity) against $\max(\text{seesaw floor},\; \text{per-state BBN }0.02\,\mathrm{s})$ on $[0.15, 80.0]\,\mathrm{GeV}$ (strictly $m_\pi < M_N < m_W$; EFT non-unitarity `2N-SS` Table 4 applies only for $M_N \gtrsim M_Z$) gives illustrative envelope estimates:
 
-*(Note: Polygon vertices outside printed abstract/table scalars are explicitly marked `figure_envelope_conservative` in `data/results_t5.json`.)*
+   | $n=2$ benchmark $(f_e, f_\mu, f_\tau)$ | Current (LNC / +ATLAS LNV) | Post-SHiP ($e$-proj.) | Post-SHiP + FCC-ee ($e$-proj.) | Min FCC-ee $e$-proj. gap to floor (`10–50 GeV`) |
+   |---|---|---|---|---|
+   | `NO_bf_eta0` $(0.0939, 0.4405, 0.4656)$ | `13.7674 / 13.6228` $\mathrm{dex}^2$ | `10.8789 / 10.7343` $\mathrm{dex}^2$ | `3.7342 / 3.7342` $\mathrm{dex}^2$ | `+1.1346 dex` |
+   | `IO_bf_etapi2` $(0.9388, 0.0277, 0.0336)$ | `11.1105 / 10.9659` $\mathrm{dex}^2$ | `8.3026 / 8.1580` $\mathrm{dex}^2$ | `1.1648 / 1.1648` $\mathrm{dex}^2$ | `-0.0913 dex` |
+   | `IO_bf_eta0` $(0.4874, 0.1576, 0.3550)$ | `11.7163 / 11.5718` $\mathrm{dex}^2$ | `8.8519 / 8.7073` $\mathrm{dex}^2$ | `1.7072 / 1.7072` $\mathrm{dex}^2$ | `+0.1933 dex` |
+
+   *(Caveat: `figure_envelope_conservative` polygons are illustrative single-flavor-$e$ Majorana plot envelopes — not precision-digitized multi-flavor contours. `LNC` omits the same-sign ATLAS `2508.20929v2` LNV search applicable when $\Delta M \gtrsim \Gamma_N$. Actual multi-flavor SHiP/FCC-ee reach including $\mu, \tau$ channels is stronger than the single-channel-$e$ projection shown here, especially for $\mu$-rich NO.)*
 
 ---
 
@@ -183,6 +213,6 @@ An independent zero-warning ISO C++17 verifier (`scripts/crosscheck.cpp`, compil
 
 ## 7. What Remains Open
 
-1. Direct experimental observation of any HNL (or exclusion of the full viable window, including the $\sim 9.5\,\mathrm{dex}$ region above $M_Z$ and the residual $2.48\,\mathrm{dex}^2$ region left after SHiP + FCC-ee).
+1. Direct experimental observation of any HNL (or exclusion of the full viable window, including the region above $M_Z$ below the `2N-SS` non-unitarity limits and the residual window remaining after SHiP + FCC-ee).
 2. Resolution of $\Delta M$ and $\mathrm{Re}\,\omega$ (required for full testability of leptogenesis, as corrected in `arXiv:1609.09069v2` Section 4.6).
 3. Extension of the flavor-triangle and $0\nu\beta\beta$ analysis beyond degenerate $M_1 = M_2$ with full nuclear matrix element covariance and non-standard cosmological histories / secret HNL decays (which relax the $\tau_N \le 0.02\,\mathrm{s}$ BBN floor).

@@ -130,7 +130,7 @@
       "relative_cancellation_residual": "1.24006e-81"
     }
   ],
-  "kamland_zen_band_placeholder_eV": [
+  "kamland_zen_2024_band_eV": [
     "0.028",
     "0.122"
   ],
@@ -138,39 +138,96 @@
   "quasi_dirac_dM_bounds_from_KLZ": [
     {
       "M_N_GeV": "0.1",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_agg": "0.00081201661",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_cons": "0.0035380724"
+      "T2_1loop_nat_max_dM_over_M_at_U2_1e_6": "1.0",
+      "T2_over_T4_tightness_ratio_122meV": "1.5577e+6",
+      "T2_over_T4_tightness_ratio_28meV": "6.7871e+6",
+      "m_bb_split_per_Ue2_dMrel_eV": "20310119.0",
+      "max_dM_over_M_KLZ_122meV_plus_IO_active": "0.0066797319",
+      "max_dM_over_M_KLZ_122meV_plus_NO_active": "0.0060587294",
+      "max_dM_over_M_KLZ_122meV_split_only": "0.0060068578",
+      "max_dM_over_M_KLZ_122meV_unclipped": "0.0060068578",
+      "max_dM_over_M_KLZ_28meV_split_only": "0.0013786231",
+      "max_dM_over_M_KLZ_28meV_unclipped": "0.0013786231"
     },
     {
       "M_N_GeV": "0.3",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_agg": "0.00016620443",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_cons": "0.00072417643"
+      "T2_1loop_nat_max_dM_over_M_at_U2_1e_6": "1.0",
+      "T2_over_T4_tightness_ratio_122meV": "176160.0",
+      "T2_over_T4_tightness_ratio_28meV": "767554.0",
+      "m_bb_split_per_Ue2_dMrel_eV": "51362073.0",
+      "max_dM_over_M_KLZ_122meV_plus_IO_active": "0.0031081677",
+      "max_dM_over_M_KLZ_122meV_plus_NO_active": "0.0024317904",
+      "max_dM_over_M_KLZ_122meV_split_only": "0.0023752935",
+      "max_dM_over_M_KLZ_122meV_unclipped": "0.0023752935",
+      "max_dM_over_M_KLZ_28meV_split_only": "0.00054514934",
+      "max_dM_over_M_KLZ_28meV_unclipped": "0.00054514934"
     },
     {
       "M_N_GeV": "1.0",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_agg": "5.4717336e-5",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_cons": "0.00023841125"
+      "T2_1loop_nat_max_dM_over_M_at_U2_1e_6": "1.0",
+      "T2_over_T4_tightness_ratio_122meV": "2881.76",
+      "T2_over_T4_tightness_ratio_28meV": "12556.2",
+      "m_bb_split_per_Ue2_dMrel_eV": "24049632.0",
+      "max_dM_over_M_KLZ_122meV_plus_IO_active": "0.0070282437",
+      "max_dM_over_M_KLZ_122meV_plus_NO_active": "0.0052235836",
+      "max_dM_over_M_KLZ_122meV_split_only": "0.0050728428",
+      "max_dM_over_M_KLZ_122meV_unclipped": "0.0050728428",
+      "max_dM_over_M_KLZ_28meV_split_only": "0.001164259",
+      "max_dM_over_M_KLZ_28meV_unclipped": "0.001164259"
     },
     {
       "M_N_GeV": "3.0",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_agg": "1.8614816e-5",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_cons": "8.1107414e-5"
+      "T2_1loop_nat_max_dM_over_M_at_U2_1e_6": "0.73879364",
+      "T2_over_T4_tightness_ratio_122meV": "50.7458",
+      "T2_over_T4_tightness_ratio_28meV": "221.107",
+      "m_bb_split_per_Ue2_dMrel_eV": "8379855.8",
+      "max_dM_over_M_KLZ_122meV_plus_IO_active": "0.020296351",
+      "max_dM_over_M_KLZ_122meV_plus_NO_active": "0.015001034",
+      "max_dM_over_M_KLZ_122meV_split_only": "0.014558723",
+      "max_dM_over_M_KLZ_122meV_unclipped": "0.014558723",
+      "max_dM_over_M_KLZ_28meV_split_only": "0.0033413463",
+      "max_dM_over_M_KLZ_28meV_unclipped": "0.0033413463"
     },
     {
       "M_N_GeV": "10.0",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_agg": "5.5985857e-6",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_cons": "2.4393838e-5"
+      "T2_1loop_nat_max_dM_over_M_at_U2_1e_6": "0.032645524",
+      "T2_over_T4_tightness_ratio_122meV": "0.676143",
+      "T2_over_T4_tightness_ratio_28meV": "2.94605",
+      "m_bb_split_per_Ue2_dMrel_eV": "2526822.2",
+      "max_dM_over_M_KLZ_122meV_plus_IO_active": "0.067358663",
+      "max_dM_over_M_KLZ_122meV_plus_NO_active": "0.049752599",
+      "max_dM_over_M_KLZ_122meV_split_only": "0.048281988",
+      "max_dM_over_M_KLZ_122meV_unclipped": "0.048281988",
+      "max_dM_over_M_KLZ_28meV_split_only": "0.011081112",
+      "max_dM_over_M_KLZ_28meV_unclipped": "0.011081112"
     },
     {
       "M_N_GeV": "100.0",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_agg": "5.5999858e-7",
-      "max_dM_over_M_at_Ue2_1e_6_KLZ_cons": "2.4399938e-6"
+      "T2_1loop_nat_max_dM_over_M_at_U2_1e_6": "0.00024047019",
+      "T2_over_T4_tightness_ratio_122meV": "0.000498303",
+      "T2_over_T4_tightness_ratio_28meV": "0.00217118",
+      "m_bb_split_per_Ue2_dMrel_eV": "252808.72",
+      "max_dM_over_M_KLZ_122meV_plus_IO_active": "0.67329731",
+      "max_dM_over_M_KLZ_122meV_plus_NO_active": "0.49728072",
+      "max_dM_over_M_KLZ_122meV_split_only": "0.48257829",
+      "max_dM_over_M_KLZ_122meV_unclipped": "0.48257829",
+      "max_dM_over_M_KLZ_28meV_split_only": "0.11075567",
+      "max_dM_over_M_KLZ_28meV_unclipped": "0.11075567"
     }
   ],
+  "seesaw_QD_formula_CI_check": {
+    "MN_GeV": "10.0",
+    "Ue2": "3.559461474e-8",
+    "dM_over_M": "1e-3",
+    "exact_split_eV": "8.99411284e-5",
+    "formula_pred_eV": "8.994128613e-5",
+    "rel_err": "1.75368e-6"
+  },
   "symbolic_proofs": {
-    "exact_seesaw_rewrite": "m_bb = |-sum_I Theta_{eI}^2 M_I^3 / (Lambda_beta^2 + M_I^2)|",
+    "exact_seesaw_rewrite": "m_bb = |-sum_I Theta_{eI}^2 M_I^3 / (Lambda_beta^2 + M_I^2)| = |m_ee^{active}*k(M2) + y_e1^2*(k(M2)-k(M1))|, k(M)=M^2/(Lam^2+M^2)",
+    "high_mass_decoupling_M_gg_Lambda": "m_bb^{split} -> U_e^2 * (Lambda_beta^2 / M_N) * (dM / M_N)  (decouples as 1/M_N, correcting naive mass-independent U_e^2*dM/2)",
     "low_mass_asymptotic_M_ll_Lambda": "O(M_I^3 / Lambda_beta^2) -> 0 (exact active-sterile cancellation)",
-    "quasi_dirac_linear_dM_formula": "t1^2 * dM * M^2 * (3*Lambda_beta^2 + M^2) / (Lambda_beta^2 + M^2)^2",
+    "quasi_dirac_seesaw_consistent_dM_formula": "m_bb^{split} = U_e^2 * [2*Lambda_beta^2*M_N*M_1*M_2 / ((M_1+M_2)*(Lambda_beta^2+M_1^2)*(Lambda_beta^2+M_2^2))] * dM -> U_e^2 * Lambda_beta^2 * M_N^2 * dM / (Lambda_beta^2 + M_N^2)^2",
     "sign_flip_exact_ratio_theta2_sq_over_theta1_sq": "(M1^3/(Lam^2+M1^2)) / (M2^3/(Lam^2+M2^2))"
   },
   "theorem": "T4_0nu2beta_and_sign_flip_cancellation"

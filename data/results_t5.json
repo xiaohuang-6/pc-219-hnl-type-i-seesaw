@@ -278,137 +278,455 @@
       "g_IMP_x": "0.9984856073"
     }
   ],
-  "open_window_analysis_pure_e": {
-    "area_open_current_IO_dex2": 11.9825,
-    "area_open_current_NO_dex2": 12.4327,
-    "area_open_post_SHiP_FCCee_NO_dex2": 2.4763,
-    "area_open_post_SHiP_NO_dex2": 9.5544,
-    "dlogM_step": 0.025000000000000022,
-    "fraction_closed_by_SHiP_NO": 0.2315,
-    "fraction_closed_by_SHiP_plus_FCCee_NO": 0.8008,
-    "mass_range_GeV": [
-      0.1,
-      100.0
-    ],
-    "summary_grid": [
-      {
-        "M_N_GeV": 0.1,
-        "log10_U2_BBN_0p02s": -4.3435,
-        "log10_U2_floor_IO": -4.3435,
-        "log10_U2_floor_NO": -4.3435,
-        "log10_U2_upper_current": -8.0,
-        "log10_U2_upper_post_SHiP": -8.0,
-        "log10_U2_upper_post_SHiP_FCCee": -8.0
+  "open_window_analysis_osc_compatible": {
+    "benchmarks": {
+      "IO_bf_eta0": {
+        "LNC_only_quasi_Dirac_no_ATLAS_LNV": {
+          "area_open_current_dex2": 11.7163,
+          "area_open_post_SHiP_FCCee_dex2": 1.7072,
+          "area_open_post_SHiP_dex2": 8.8519,
+          "fraction_closed_SHiP": 0.2445,
+          "fraction_closed_SHiP_FCCee": 0.8543
+        },
+        "LNV_ATLAS_included": {
+          "area_open_current_dex2": 11.5718,
+          "area_open_post_SHiP_FCCee_dex2": 1.7072,
+          "area_open_post_SHiP_dex2": 8.7073,
+          "fraction_closed_SHiP": 0.2475,
+          "fraction_closed_SHiP_FCCee": 0.8525
+        },
+        "ewpo_2NSS_Tr_U2_max_above_MZ": 0.0012,
+        "f_e_mu_tau": [
+          0.487408,
+          0.157617,
+          0.354975
+        ],
+        "min_log10_gap_FCCee_e_proj_to_seesaw_floor_10_50GeV_dex": 0.1933,
+        "ordering": "IO",
+        "sample_grid": [
+          {
+            "M_N_GeV": 0.15,
+            "log10_U2_tot_BBN_pair_0p02s": -5.2926,
+            "log10_U2_tot_floor": -5.2926,
+            "log10_U2_tot_seesaw": -9.1808,
+            "log10_U2_tot_upper_cur_LNC": -7.5831,
+            "log10_U2_tot_upper_cur_LNV": -7.5831,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -7.5831,
+            "log10_U2_tot_upper_post_SHiP_LNC": -7.5831
+          },
+          {
+            "M_N_GeV": 0.2669,
+            "log10_U2_tot_BBN_pair_0p02s": -7.2008,
+            "log10_U2_tot_floor": -7.2008,
+            "log10_U2_tot_seesaw": -9.431,
+            "log10_U2_tot_upper_cur_LNC": -8.231,
+            "log10_U2_tot_upper_cur_LNV": -8.231,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -8.231,
+            "log10_U2_tot_upper_post_SHiP_LNC": -8.231
+          },
+          {
+            "M_N_GeV": 0.4747,
+            "log10_U2_tot_BBN_pair_0p02s": -8.2241,
+            "log10_U2_tot_floor": -8.2241,
+            "log10_U2_tot_seesaw": -9.6812,
+            "log10_U2_tot_upper_cur_LNC": -7.6384,
+            "log10_U2_tot_upper_cur_LNV": -7.6384,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -8.3465,
+            "log10_U2_tot_upper_post_SHiP_LNC": -8.3465
+          },
+          {
+            "M_N_GeV": 0.8446,
+            "log10_U2_tot_BBN_pair_0p02s": -9.2208,
+            "log10_U2_tot_floor": -9.2208,
+            "log10_U2_tot_seesaw": -9.9313,
+            "log10_U2_tot_upper_cur_LNC": -6.2,
+            "log10_U2_tot_upper_cur_LNV": -6.2,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -9.1432,
+            "log10_U2_tot_upper_post_SHiP_LNC": -9.1432
+          },
+          {
+            "M_N_GeV": 1.5025,
+            "log10_U2_tot_BBN_pair_0p02s": -10.5131,
+            "log10_U2_tot_floor": -10.1815,
+            "log10_U2_tot_seesaw": -10.1815,
+            "log10_U2_tot_upper_cur_LNC": -6.0796,
+            "log10_U2_tot_upper_cur_LNV": -6.0796,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -9.5954,
+            "log10_U2_tot_upper_post_SHiP_LNC": -9.5954
+          },
+          {
+            "M_N_GeV": 2.6731,
+            "log10_U2_tot_BBN_pair_0p02s": -11.7918,
+            "log10_U2_tot_floor": -10.4317,
+            "log10_U2_tot_seesaw": -10.4317,
+            "log10_U2_tot_upper_cur_LNC": -5.3936,
+            "log10_U2_tot_upper_cur_LNV": -5.3936,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -9.0045,
+            "log10_U2_tot_upper_post_SHiP_LNC": -8.7775
+          },
+          {
+            "M_N_GeV": 4.7554,
+            "log10_U2_tot_BBN_pair_0p02s": -13.1543,
+            "log10_U2_tot_floor": -10.6819,
+            "log10_U2_tot_seesaw": -10.6819,
+            "log10_U2_tot_upper_cur_LNC": -5.8933,
+            "log10_U2_tot_upper_cur_LNV": -5.8933,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -9.6332,
+            "log10_U2_tot_upper_post_SHiP_LNC": -6.8669
+          },
+          {
+            "M_N_GeV": 8.4601,
+            "log10_U2_tot_BBN_pair_0p02s": -14.5044,
+            "log10_U2_tot_floor": -10.9321,
+            "log10_U2_tot_seesaw": -10.9321,
+            "log10_U2_tot_upper_cur_LNC": -6.2231,
+            "log10_U2_tot_upper_cur_LNV": -6.2231,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -10.3107,
+            "log10_U2_tot_upper_post_SHiP_LNC": -6.2231
+          },
+          {
+            "M_N_GeV": 15.0508,
+            "log10_U2_tot_BBN_pair_0p02s": -15.8022,
+            "log10_U2_tot_floor": -11.1823,
+            "log10_U2_tot_seesaw": -11.1823,
+            "log10_U2_tot_upper_cur_LNC": -5.6019,
+            "log10_U2_tot_upper_cur_LNV": -5.6019,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -10.9889,
+            "log10_U2_tot_upper_post_SHiP_LNC": -5.6019
+          },
+          {
+            "M_N_GeV": 26.7757,
+            "log10_U2_tot_BBN_pair_0p02s": -17.101,
+            "log10_U2_tot_floor": -11.4324,
+            "log10_U2_tot_seesaw": -11.4324,
+            "log10_U2_tot_upper_cur_LNC": -4.2357,
+            "log10_U2_tot_upper_cur_LNV": -4.6465,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -10.9889,
+            "log10_U2_tot_upper_post_SHiP_LNC": -4.2357
+          },
+          {
+            "M_N_GeV": 47.6349,
+            "log10_U2_tot_BBN_pair_0p02s": -18.4371,
+            "log10_U2_tot_floor": -11.6826,
+            "log10_U2_tot_seesaw": -11.6826,
+            "log10_U2_tot_upper_cur_LNC": -4.1287,
+            "log10_U2_tot_upper_cur_LNV": -4.139,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -10.5828,
+            "log10_U2_tot_upper_post_SHiP_LNC": -4.1287
+          },
+          {
+            "M_N_GeV": 80.0,
+            "log10_U2_tot_BBN_pair_0p02s": -19.9633,
+            "log10_U2_tot_floor": -11.9078,
+            "log10_U2_tot_seesaw": -11.9078,
+            "log10_U2_tot_upper_cur_LNC": -3.5085,
+            "log10_U2_tot_upper_cur_LNV": -3.5085,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -7.6246,
+            "log10_U2_tot_upper_post_SHiP_LNC": -3.5085
+          }
+        ]
       },
-      {
-        "M_N_GeV": 0.177828,
-        "log10_U2_BBN_0p02s": -6.6031,
-        "log10_U2_floor_IO": -6.6031,
-        "log10_U2_floor_NO": -6.6031,
-        "log10_U2_upper_current": -8.1926,
-        "log10_U2_upper_post_SHiP": -8.1926,
-        "log10_U2_upper_post_SHiP_FCCee": -8.1926
+      "IO_bf_etapi2": {
+        "LNC_only_quasi_Dirac_no_ATLAS_LNV": {
+          "area_open_current_dex2": 11.1105,
+          "area_open_post_SHiP_FCCee_dex2": 1.1648,
+          "area_open_post_SHiP_dex2": 8.3026,
+          "fraction_closed_SHiP": 0.2527,
+          "fraction_closed_SHiP_FCCee": 0.8952
+        },
+        "LNV_ATLAS_included": {
+          "area_open_current_dex2": 10.9659,
+          "area_open_post_SHiP_FCCee_dex2": 1.1648,
+          "area_open_post_SHiP_dex2": 8.158,
+          "fraction_closed_SHiP": 0.2561,
+          "fraction_closed_SHiP_FCCee": 0.8938
+        },
+        "ewpo_2NSS_Tr_U2_max_above_MZ": 0.0012,
+        "f_e_mu_tau": [
+          0.938762,
+          0.027672,
+          0.033566
+        ],
+        "min_log10_gap_FCCee_e_proj_to_seesaw_floor_10_50GeV_dex": -0.0913,
+        "ordering": "IO",
+        "sample_grid": [
+          {
+            "M_N_GeV": 0.15,
+            "log10_U2_tot_BBN_pair_0p02s": -5.3868,
+            "log10_U2_tot_floor": -5.3868,
+            "log10_U2_tot_seesaw": -9.1808,
+            "log10_U2_tot_upper_cur_LNC": -7.8678,
+            "log10_U2_tot_upper_cur_LNV": -7.8678,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -7.8678,
+            "log10_U2_tot_upper_post_SHiP_LNC": -7.8678
+          },
+          {
+            "M_N_GeV": 0.2669,
+            "log10_U2_tot_BBN_pair_0p02s": -7.3354,
+            "log10_U2_tot_floor": -7.3354,
+            "log10_U2_tot_seesaw": -9.431,
+            "log10_U2_tot_upper_cur_LNC": -8.5157,
+            "log10_U2_tot_upper_cur_LNV": -8.5157,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -8.5157,
+            "log10_U2_tot_upper_post_SHiP_LNC": -8.5157
+          },
+          {
+            "M_N_GeV": 0.4747,
+            "log10_U2_tot_BBN_pair_0p02s": -8.332,
+            "log10_U2_tot_floor": -8.332,
+            "log10_U2_tot_seesaw": -9.6812,
+            "log10_U2_tot_upper_cur_LNC": -7.923,
+            "log10_U2_tot_upper_cur_LNV": -7.923,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -8.6311,
+            "log10_U2_tot_upper_post_SHiP_LNC": -8.6311
+          },
+          {
+            "M_N_GeV": 0.8446,
+            "log10_U2_tot_BBN_pair_0p02s": -9.3248,
+            "log10_U2_tot_floor": -9.3248,
+            "log10_U2_tot_seesaw": -9.9313,
+            "log10_U2_tot_upper_cur_LNC": -6.4847,
+            "log10_U2_tot_upper_cur_LNV": -6.4847,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -9.4278,
+            "log10_U2_tot_upper_post_SHiP_LNC": -9.4278
+          },
+          {
+            "M_N_GeV": 1.5025,
+            "log10_U2_tot_BBN_pair_0p02s": -10.6138,
+            "log10_U2_tot_floor": -10.1815,
+            "log10_U2_tot_seesaw": -10.1815,
+            "log10_U2_tot_upper_cur_LNC": -6.3642,
+            "log10_U2_tot_upper_cur_LNV": -6.3642,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -9.88,
+            "log10_U2_tot_upper_post_SHiP_LNC": -9.88
+          },
+          {
+            "M_N_GeV": 2.6731,
+            "log10_U2_tot_BBN_pair_0p02s": -11.8929,
+            "log10_U2_tot_floor": -10.4317,
+            "log10_U2_tot_seesaw": -10.4317,
+            "log10_U2_tot_upper_cur_LNC": -5.6783,
+            "log10_U2_tot_upper_cur_LNV": -5.6783,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -9.2891,
+            "log10_U2_tot_upper_post_SHiP_LNC": -9.0621
+          },
+          {
+            "M_N_GeV": 4.7554,
+            "log10_U2_tot_BBN_pair_0p02s": -13.2247,
+            "log10_U2_tot_floor": -10.6819,
+            "log10_U2_tot_seesaw": -10.6819,
+            "log10_U2_tot_upper_cur_LNC": -6.178,
+            "log10_U2_tot_upper_cur_LNV": -6.178,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -9.9178,
+            "log10_U2_tot_upper_post_SHiP_LNC": -7.1516
+          },
+          {
+            "M_N_GeV": 8.4601,
+            "log10_U2_tot_BBN_pair_0p02s": -14.5327,
+            "log10_U2_tot_floor": -10.9321,
+            "log10_U2_tot_seesaw": -10.9321,
+            "log10_U2_tot_upper_cur_LNC": -6.5078,
+            "log10_U2_tot_upper_cur_LNV": -6.5078,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -10.5954,
+            "log10_U2_tot_upper_post_SHiP_LNC": -6.5078
+          },
+          {
+            "M_N_GeV": 15.0508,
+            "log10_U2_tot_BBN_pair_0p02s": -15.8121,
+            "log10_U2_tot_floor": -11.1823,
+            "log10_U2_tot_seesaw": -11.1823,
+            "log10_U2_tot_upper_cur_LNC": -5.8865,
+            "log10_U2_tot_upper_cur_LNV": -5.8865,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -11.2736,
+            "log10_U2_tot_upper_post_SHiP_LNC": -5.8865
+          },
+          {
+            "M_N_GeV": 26.7757,
+            "log10_U2_tot_BBN_pair_0p02s": -17.1044,
+            "log10_U2_tot_floor": -11.4324,
+            "log10_U2_tot_seesaw": -11.4324,
+            "log10_U2_tot_upper_cur_LNC": -4.5204,
+            "log10_U2_tot_upper_cur_LNV": -4.9312,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -11.2736,
+            "log10_U2_tot_upper_post_SHiP_LNC": -4.5204
+          },
+          {
+            "M_N_GeV": 47.6349,
+            "log10_U2_tot_BBN_pair_0p02s": -18.4385,
+            "log10_U2_tot_floor": -11.6826,
+            "log10_U2_tot_seesaw": -11.6826,
+            "log10_U2_tot_upper_cur_LNC": -4.4134,
+            "log10_U2_tot_upper_cur_LNV": -4.4237,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -10.8675,
+            "log10_U2_tot_upper_post_SHiP_LNC": -4.4134
+          },
+          {
+            "M_N_GeV": 80.0,
+            "log10_U2_tot_BBN_pair_0p02s": -19.9688,
+            "log10_U2_tot_floor": -11.9078,
+            "log10_U2_tot_seesaw": -11.9078,
+            "log10_U2_tot_upper_cur_LNC": -3.7932,
+            "log10_U2_tot_upper_cur_LNV": -3.7932,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -7.9093,
+            "log10_U2_tot_upper_post_SHiP_LNC": -3.7932
+          }
+        ]
       },
-      {
-        "M_N_GeV": 0.316228,
-        "log10_U2_BBN_0p02s": -7.9669,
-        "log10_U2_floor_IO": -7.9669,
-        "log10_U2_floor_NO": -7.9669,
-        "log10_U2_upper_current": -8.5647,
-        "log10_U2_upper_post_SHiP": -8.5647,
-        "log10_U2_upper_post_SHiP_FCCee": -8.5647
-      },
-      {
-        "M_N_GeV": 0.562341,
-        "log10_U2_BBN_0p02s": -8.9165,
-        "log10_U2_floor_IO": -8.9165,
-        "log10_U2_floor_NO": -8.9165,
-        "log10_U2_upper_current": -7.4872,
-        "log10_U2_upper_post_SHiP": -8.8685,
-        "log10_U2_upper_post_SHiP_FCCee": -8.8685
-      },
-      {
-        "M_N_GeV": 1.0,
-        "log10_U2_BBN_0p02s": -10.0312,
-        "log10_U2_floor_IO": -10.0047,
-        "log10_U2_floor_NO": -10.0312,
-        "log10_U2_upper_current": -6.4785,
-        "log10_U2_upper_post_SHiP": -9.699,
-        "log10_U2_upper_post_SHiP_FCCee": -9.699
-      },
-      {
-        "M_N_GeV": 1.778279,
-        "log10_U2_BBN_0p02s": -11.29,
-        "log10_U2_floor_IO": -10.2547,
-        "log10_U2_floor_NO": -10.4807,
-        "log10_U2_upper_current": -5.768,
-        "log10_U2_upper_post_SHiP": -9.9938,
-        "log10_U2_upper_post_SHiP_FCCee": -9.9938
-      },
-      {
-        "M_N_GeV": 3.162278,
-        "log10_U2_BBN_0p02s": -12.5899,
-        "log10_U2_floor_IO": -10.5047,
-        "log10_U2_floor_NO": -10.7307,
-        "log10_U2_upper_current": -5.8675,
-        "log10_U2_upper_post_SHiP": -8.6358,
-        "log10_U2_upper_post_SHiP_FCCee": -9.5
-      },
-      {
-        "M_N_GeV": 5.623413,
-        "log10_U2_BBN_0p02s": -13.9161,
-        "log10_U2_floor_IO": -10.7547,
-        "log10_U2_floor_NO": -10.9807,
-        "log10_U2_upper_current": -6.3443,
-        "log10_U2_upper_post_SHiP": -6.3443,
-        "log10_U2_upper_post_SHiP_FCCee": -10.1392
-      },
-      {
-        "M_N_GeV": 10.0,
-        "log10_U2_BBN_0p02s": -15.2086,
-        "log10_U2_floor_IO": -11.0047,
-        "log10_U2_floor_NO": -11.2307,
-        "log10_U2_upper_current": -6.6021,
-        "log10_U2_upper_post_SHiP": -6.6021,
-        "log10_U2_upper_post_SHiP_FCCee": -10.8209
-      },
-      {
-        "M_N_GeV": 17.782794,
-        "log10_U2_BBN_0p02s": -16.4817,
-        "log10_U2_floor_IO": -11.2547,
-        "log10_U2_floor_NO": -11.4807,
-        "log10_U2_upper_current": -4.9586,
-        "log10_U2_upper_post_SHiP": -4.9586,
-        "log10_U2_upper_post_SHiP_FCCee": -11.301
-      },
-      {
-        "M_N_GeV": 31.622777,
-        "log10_U2_BBN_0p02s": -17.7432,
-        "log10_U2_floor_IO": -11.5047,
-        "log10_U2_floor_NO": -11.7307,
-        "log10_U2_upper_current": -4.9008,
-        "log10_U2_upper_post_SHiP": -4.9008,
-        "log10_U2_upper_post_SHiP_FCCee": -11.301
-      },
-      {
-        "M_N_GeV": 56.234133,
-        "log10_U2_BBN_0p02s": -18.9968,
-        "log10_U2_floor_IO": -11.7547,
-        "log10_U2_floor_NO": -11.9807,
-        "log10_U2_upper_current": -4.41,
-        "log10_U2_upper_post_SHiP": -4.41,
-        "log10_U2_upper_post_SHiP_FCCee": -10.5091
-      },
-      {
-        "M_N_GeV": 100.0,
-        "log10_U2_BBN_0p02s": -21.812,
-        "log10_U2_floor_IO": -12.0047,
-        "log10_U2_floor_NO": -12.2307,
-        "log10_U2_upper_current": -2.5528,
-        "log10_U2_upper_post_SHiP": -2.5528,
-        "log10_U2_upper_post_SHiP_FCCee": -2.5528
+      "NO_bf_eta0": {
+        "LNC_only_quasi_Dirac_no_ATLAS_LNV": {
+          "area_open_current_dex2": 13.7674,
+          "area_open_post_SHiP_FCCee_dex2": 3.7342,
+          "area_open_post_SHiP_dex2": 10.8789,
+          "fraction_closed_SHiP": 0.2098,
+          "fraction_closed_SHiP_FCCee": 0.7288
+        },
+        "LNV_ATLAS_included": {
+          "area_open_current_dex2": 13.6228,
+          "area_open_post_SHiP_FCCee_dex2": 3.7342,
+          "area_open_post_SHiP_dex2": 10.7343,
+          "fraction_closed_SHiP": 0.212,
+          "fraction_closed_SHiP_FCCee": 0.7259
+        },
+        "ewpo_2NSS_Tr_U2_max_above_MZ": 0.00058,
+        "f_e_mu_tau": [
+          0.093902,
+          0.440542,
+          0.465556
+        ],
+        "min_log10_gap_FCCee_e_proj_to_seesaw_floor_10_50GeV_dex": 1.1346,
+        "ordering": "NO",
+        "sample_grid": [
+          {
+            "M_N_GeV": 0.15,
+            "log10_U2_tot_BBN_pair_0p02s": -5.1899,
+            "log10_U2_tot_floor": -5.1899,
+            "log10_U2_tot_seesaw": -9.4068,
+            "log10_U2_tot_upper_cur_LNC": -6.8679,
+            "log10_U2_tot_upper_cur_LNV": -6.8679,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -6.8679,
+            "log10_U2_tot_upper_post_SHiP_LNC": -6.8679
+          },
+          {
+            "M_N_GeV": 0.2669,
+            "log10_U2_tot_BBN_pair_0p02s": -7.0629,
+            "log10_U2_tot_floor": -7.0629,
+            "log10_U2_tot_seesaw": -9.657,
+            "log10_U2_tot_upper_cur_LNC": -7.5158,
+            "log10_U2_tot_upper_cur_LNV": -7.5158,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -7.5158,
+            "log10_U2_tot_upper_post_SHiP_LNC": -7.5158
+          },
+          {
+            "M_N_GeV": 0.4747,
+            "log10_U2_tot_BBN_pair_0p02s": -8.1632,
+            "log10_U2_tot_floor": -8.1632,
+            "log10_U2_tot_seesaw": -9.9072,
+            "log10_U2_tot_upper_cur_LNC": -6.9232,
+            "log10_U2_tot_upper_cur_LNV": -6.9232,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -7.6313,
+            "log10_U2_tot_upper_post_SHiP_LNC": -7.6313
+          },
+          {
+            "M_N_GeV": 0.8446,
+            "log10_U2_tot_BBN_pair_0p02s": -9.1643,
+            "log10_U2_tot_floor": -9.1643,
+            "log10_U2_tot_seesaw": -10.1574,
+            "log10_U2_tot_upper_cur_LNC": -5.4848,
+            "log10_U2_tot_upper_cur_LNV": -5.4848,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -8.428,
+            "log10_U2_tot_upper_post_SHiP_LNC": -8.428
+          },
+          {
+            "M_N_GeV": 1.5025,
+            "log10_U2_tot_BBN_pair_0p02s": -10.4694,
+            "log10_U2_tot_floor": -10.4076,
+            "log10_U2_tot_seesaw": -10.4076,
+            "log10_U2_tot_upper_cur_LNC": -5.3644,
+            "log10_U2_tot_upper_cur_LNV": -5.3644,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -8.8802,
+            "log10_U2_tot_upper_post_SHiP_LNC": -8.8802
+          },
+          {
+            "M_N_GeV": 2.6731,
+            "log10_U2_tot_BBN_pair_0p02s": -11.7497,
+            "log10_U2_tot_floor": -10.6577,
+            "log10_U2_tot_seesaw": -10.6577,
+            "log10_U2_tot_upper_cur_LNC": -4.6784,
+            "log10_U2_tot_upper_cur_LNV": -4.6784,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -8.2892,
+            "log10_U2_tot_upper_post_SHiP_LNC": -8.0622
+          },
+          {
+            "M_N_GeV": 4.7554,
+            "log10_U2_tot_BBN_pair_0p02s": -13.1269,
+            "log10_U2_tot_floor": -10.9079,
+            "log10_U2_tot_seesaw": -10.9079,
+            "log10_U2_tot_upper_cur_LNC": -5.1781,
+            "log10_U2_tot_upper_cur_LNV": -5.1781,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -8.9179,
+            "log10_U2_tot_upper_post_SHiP_LNC": -6.1517
+          },
+          {
+            "M_N_GeV": 8.4601,
+            "log10_U2_tot_BBN_pair_0p02s": -14.4941,
+            "log10_U2_tot_floor": -11.1581,
+            "log10_U2_tot_seesaw": -11.1581,
+            "log10_U2_tot_upper_cur_LNC": -5.5079,
+            "log10_U2_tot_upper_cur_LNV": -5.5079,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -9.5955,
+            "log10_U2_tot_upper_post_SHiP_LNC": -5.5079
+          },
+          {
+            "M_N_GeV": 15.0508,
+            "log10_U2_tot_BBN_pair_0p02s": -15.7987,
+            "log10_U2_tot_floor": -11.4083,
+            "log10_U2_tot_seesaw": -11.4083,
+            "log10_U2_tot_upper_cur_LNC": -4.8866,
+            "log10_U2_tot_upper_cur_LNV": -4.8866,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -10.2737,
+            "log10_U2_tot_upper_post_SHiP_LNC": -4.8866
+          },
+          {
+            "M_N_GeV": 26.7757,
+            "log10_U2_tot_BBN_pair_0p02s": -17.0998,
+            "log10_U2_tot_floor": -11.6585,
+            "log10_U2_tot_seesaw": -11.6585,
+            "log10_U2_tot_upper_cur_LNC": -3.5205,
+            "log10_U2_tot_upper_cur_LNV": -3.9313,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -10.2737,
+            "log10_U2_tot_upper_post_SHiP_LNC": -3.5205
+          },
+          {
+            "M_N_GeV": 47.6349,
+            "log10_U2_tot_BBN_pair_0p02s": -18.4366,
+            "log10_U2_tot_floor": -11.9087,
+            "log10_U2_tot_seesaw": -11.9087,
+            "log10_U2_tot_upper_cur_LNC": -3.4135,
+            "log10_U2_tot_upper_cur_LNV": -3.4238,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -9.8676,
+            "log10_U2_tot_upper_post_SHiP_LNC": -3.4135
+          },
+          {
+            "M_N_GeV": 80.0,
+            "log10_U2_tot_BBN_pair_0p02s": -19.9614,
+            "log10_U2_tot_floor": -12.1338,
+            "log10_U2_tot_seesaw": -12.1338,
+            "log10_U2_tot_upper_cur_LNC": -2.7933,
+            "log10_U2_tot_upper_cur_LNV": -2.7933,
+            "log10_U2_tot_upper_post_SHiP_FCCee_LNC": -6.9094,
+            "log10_U2_tot_upper_post_SHiP_LNC": -2.7933
+          }
+        ]
       }
-    ]
+    },
+    "dlogM_step": 0.025018,
+    "mass_range_GeV": [
+      0.15,
+      80.0
+    ],
+    "provenance_warning": "Curves tagged figure_envelope_conservative are illustrative envelopes of single-flavor-e Majorana plots (not digitized multi-flavor contours); mu/tau channels strengthen actual SHiP/FCC-ee reach for mu-rich NO benchmarks.",
+    "status": "illustrative_conservative_e_channel_projection_not_full_multiflavor_reach",
+    "withdrawn_prior_claim": "Prior pure-e (1,0,0) [0.1, 100] GeV window (12.4327 -> 9.5544 -> 2.4763 dex^2; 23.15% / 80.08% closed) is withdrawn because pure-e is incompatible with n=2 oscillations, 0.02 s BBN applied below m_pi and to a single state missing factor 2, and EFT non-unitarity bounds were applied below M_Z."
   },
   "theorem": "T5_joint_MN_U2_polygons_lfv_ewpo_ars_qke"
 }

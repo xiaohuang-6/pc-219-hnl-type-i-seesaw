@@ -37,22 +37,42 @@ def symbolic_0nu2beta() -> Dict[str, object]:
     m_eff_alt = sp.simplify(-t1**2 * M1**3 / (Lam**2 + M1**2) - t2**2 * M2**3 / (Lam**2 + M2**2))
     assert sp.simplify(m_eff - m_eff_alt) == 0
 
-    # Quasi-Dirac pair (M1 = M - dM/2, M2 = M + dM/2) with opposite-sign CP phases t2 = i * t1 * (1 + delta)
-    M, dM, eps = sp.symbols("M dM eps")
-    m_qd = m_eff_alt.subs({t2: sp.I * t1, M1: M - dM / 2, M2: M + dM / 2})
-    # Exact expansion in dM around 0:
-    m_qd_ser = sp.series(m_qd, dM, 0, 2).removeO()
-    expected_lin = t1**2 * dM * M**2 * (3 * Lam**2 + M**2) / (Lam**2 + M**2)**2
-    assert sp.simplify(m_qd_ser - expected_lin) == 0
+    # Exact seesaw rewrite using mass-weighted columns y_I = sqrt(M_I) * Theta_{eI},
+    # where full seesaw enforces y1^2 + y2^2 = -m_active EXACTLY:
+    y1, y2, M, dM = sp.symbols("y1 y2 M dM")
+    k1 = M1**2 / (Lam**2 + M1**2)
+    k2 = M2**2 / (Lam**2 + M2**2)
+    m_eff_y = -(y1**2 * k1 + y2**2 * k2)
+    m_eff_seesaw = sp.simplify(m_eff_y.subs(y2**2, -m_active - y1**2))
+    m_eff_seesaw_target = m_active * k2 + y1**2 * (k2 - k1)
+    assert sp.simplify(m_eff_seesaw - m_eff_seesaw_target) == 0
 
-    # Check exact cancellation condition when M1 < Lam < M2 with opposite CP phases (t2 = i * c * t1):
-    # t1^2 M1^3 / (Lam^2 + M1^2) = c^2 t1^2 M2^3 / (Lam^2 + M2^2)
-    # => exact sign-flip ratio |t2/t1|^2 = [M1^3 / (Lam^2 + M1^2)] / [M2^3 / (Lam^2 + M2^2)]
-    _ = (Ue2, Ue3, m2, m3, eps)
+    # Exact difference k(M2) - k(M1) for M1 = M - dM/2, M2 = M + dM/2:
+    dk_exact = sp.simplify((k2 - k1).subs({M1: M - dM / 2, M2: M + dM / 2}))
+    dk_expected = 2 * Lam**2 * M * dM / ((Lam**2 + (M - dM / 2)**2) * (Lam**2 + (M + dM / 2)**2))
+    assert sp.simplify(dk_exact - dk_expected) == 0
+
+    # Exact linear expansion in dM around 0 WITH mass-dependent mixing columns
+    # (|y1|^2 = [M1*M2/(M1+M2)] * U_e^2 -> (U_e^2/2)*M as dM -> 0, NOT |t1|^2 = |t2|^2!):
+    Ue2_sym = sp.Symbol("Ue2_sym")
+    dk_lin = sp.series(dk_exact, dM, 0, 2).removeO()
+    m_split_lin = sp.simplify((Ue2_sym / 2 * M) * dk_lin)
+    expected_lin_seesaw = Ue2_sym * Lam**2 * M**2 * dM / (Lam**2 + M**2)**2
+    assert sp.simplify(m_split_lin - expected_lin_seesaw) == 0
+
+    # Contrast with the withdrawn naive (mass-independent |t1|=|t2|) formula:
+    #   m_qd_naive = t1^2 * dM * M^2 * (3*Lam^2 + M^2) / (Lam^2 + M^2)^2,
+    # which missed the factor 2*Lam^2 / (3*Lam^2 + M^2) -> 2*Lam^2 / M^2 at M >> Lam!
+    m_qd_naive = m_eff_alt.subs({t2: sp.I * t1, M1: M - dM / 2, M2: M + dM / 2})
+    naive_lin = sp.series(m_qd_naive, dM, 0, 2).removeO()
+    assert sp.simplify(naive_lin - t1**2 * dM * M**2 * (3 * Lam**2 + M**2) / (Lam**2 + M**2)**2) == 0
+
+    _ = (Ue2, Ue3, m2, m3)
     return {
-        "exact_seesaw_rewrite": "m_bb = |-sum_I Theta_{eI}^2 M_I^3 / (Lambda_beta^2 + M_I^2)|",
+        "exact_seesaw_rewrite": "m_bb = |-sum_I Theta_{eI}^2 M_I^3 / (Lambda_beta^2 + M_I^2)| = |m_ee^{active}*k(M2) + y_e1^2*(k(M2)-k(M1))|, k(M)=M^2/(Lam^2+M^2)",
         "low_mass_asymptotic_M_ll_Lambda": "O(M_I^3 / Lambda_beta^2) -> 0 (exact active-sterile cancellation)",
-        "quasi_dirac_linear_dM_formula": "t1^2 * dM * M^2 * (3*Lambda_beta^2 + M^2) / (Lambda_beta^2 + M^2)^2",
+        "quasi_dirac_seesaw_consistent_dM_formula": "m_bb^{split} = U_e^2 * [2*Lambda_beta^2*M_N*M_1*M_2 / ((M_1+M_2)*(Lambda_beta^2+M_1^2)*(Lambda_beta^2+M_2^2))] * dM -> U_e^2 * Lambda_beta^2 * M_N^2 * dM / (Lambda_beta^2 + M_N^2)^2",
+        "high_mass_decoupling_M_gg_Lambda": "m_bb^{split} -> U_e^2 * (Lambda_beta^2 / M_N) * (dM / M_N)  (decouples as 1/M_N, correcting naive mass-independent U_e^2*dM/2)",
         "sign_flip_exact_ratio_theta2_sq_over_theta1_sq": "(M1^3/(Lam^2+M1^2)) / (M2^3/(Lam^2+M2^2))",
     }
 
@@ -202,21 +222,86 @@ def main() -> None:
         find_exact_sign_flip_zero("NO", C.NUFIT_60_WITH_SK, mp.mpf("0.10"), mp.mpf("10.0"), mp.mpf("0"), Lam_mid),
     ]
 
-    # Quasi-Dirac splitting bound from KamLAND-Zen (upper band edge MBB_KLZ_2024_EV[1] and lower [0])
-    # For a quasi-Dirac pair with large U_e^2 = 1e-6 and M_N = 1 GeV:
-    # m_bb = U_e^2/2 * |dM| * M_N^2 * (3 Lam^2 + M_N^2) / (Lam^2 + M_N^2)^2 <= m_bb_max
+    # Rederived quasi-Dirac splitting limits from KamLAND-Zen (2406.11438v2, 28-122 meV)
+    # using BOTH mass-dependent mixing columns y_{eI} = sqrt(M_I)*Theta_{eI} AND full seesaw
+    # y_{e1}^2 + y_{e2}^2 = -m_{ee}^{active}:
+    #   m_bb^{eff} = |m_{ee}^{active} * k(M_2) + y_{e1}^2 * [k(M_2) - k(M_1)]|,  k(M) = M^2/(Lam^2 + M^2).
+    # For U_e^2 = 1e-6 >> |m_{ee}^{active}| / M_N, |y_{e1}|^2 = [M_1 M_2 / (M_1 + M_2)] U_e^2, so
+    #   |m_bb^{split}| = U_e^2 * [Lam^2 M_N^2 / (Lam^2 + M_N^2)^2] * |dM| + O((dM/M_N)^3).
+    # Triangle inequality gives conservative bound |m_bb^{split}| <= m_bb^{max} + |m_ee^{active}| * k(M_2)
+    # (and direct splitting-only limit |m_bb^{split}| <= m_bb^{max} when m_ee^{active} is negligible).
+    # Also compute exact 1-loop naturalness comparison (from rederived T2 formula!) at BOTH
+    # U^2 = U_e^2 (lower bound on U^2) and oscillation-compatible U^2 = U_e^2 / f_e^{max}.
+    from prove_theorem_2 import loop_func_gl_mp
+    v_ew = mp.mpf(C.V_EW_GEV)
+    mz = mp.mpf(C.M_Z_GEV)
+    mh = mp.mpf(C.M_H_GEV)
+    pref_gl = mp.mpf(1) / (16 * mp.pi**2 * v_ew**2)
+    def h_gl(M: mp.mpf) -> mp.mpf:
+        return pref_gl * (3 * loop_func_gl_mp(M, mz) + loop_func_gl_mp(M, mh))
+    m_atm = mp.mpf("0.05e-9")  # 0.05 eV in GeV
+    m_ee_io_max_eV = mp.mpf(active_mbb_range_n2("IO", C.NUFIT_60_WITH_SK)["m_bb_active_max_eV"])
+    m_ee_no_max_eV = mp.mpf(active_mbb_range_n2("NO", C.NUFIT_60_WITH_SK)["m_bb_active_max_eV"])
+
+    # Direct 80-dps Casas-Ibarra check of seesaw-consistent QD formula at M_N = 10 GeV, dM/M = 1e-3, Ue2 ~ 1e-6
+    M_chk = mp.mpf("10.0")
+    dM_rel_chk = mp.mpf("1e-3")
+    M1_c, M2_c = M_chk * (1 - dM_rel_chk / 2), M_chk * (1 + dM_rel_chk / 2)
+    w_chk = mp.mpc(mp.mpf("0.2"), mp.mpf("4.8"))
+    ci_chk = m_bb_exact_mp("IO", C.NUFIT_60_WITH_SK, M1_c, M2_c, w_chk, mp.mpf(0), Lam_mid)
+    k2_c = M2_c**2 / (Lam_mid**2 + M2_c**2)
+    m_act_term = ci_chk["m_active_eV"] * k2_c
+    # Predicted splitting term magnitude: U_e^2 * [2*Lam^2*M_N*M1*M2/((M1+M2)*(Lam^2+M1^2)*(Lam^2+M2^2))] * dM
+    dM_c = M_chk * dM_rel_chk
+    pred_split_c_eV = (
+        ci_chk["Ue2"]
+        * (2 * Lam_mid**2 * M_chk * M1_c * M2_c / ((M1_c + M2_c) * (Lam_mid**2 + M1_c**2) * (Lam_mid**2 + M2_c**2)))
+        * dM_c
+        * mp.mpf("1e9")
+    )
+    # Linearized approximation check:
+    # Verify exact triangle bounds hold AND compare linearized split term against exact |m_eff - m_act*k2|
+    p_io = C.NUFIT_60_WITH_SK["IO"]
+    U_io = pmns_matrix_mp(mp.mpf(p_io["s12_bf"]), mp.mpf(p_io["s13_bf"]), mp.mpf(p_io["s23_bf"]),
+                          mp.mpf(p_io["dcp_deg_bf"]) * mp.pi / 180, mp.mpf(0), mp.mpf(0))
+    m1i, m2i, m3i = masses_n2_mp("IO", mp.mpf(p_io["dm21_bf"]), mp.mpf(p_io["dm3l_bf"]))
+    m_act_c = sum(U_io[0, i]**2 * [m1i, m2i, m3i][i] * mp.mpf("1e-9") for i in range(3))
+    exact_split_c_eV = abs(ci_chk["m_eff_complex_GeV"] - m_act_c * k2_c) * mp.mpf("1e9")
+    qd_ci_rel_err = abs(exact_split_c_eV - pred_split_c_eV) / exact_split_c_eV
+    assert qd_ci_rel_err < mp.mpf("1e-2"), f"T4 seesaw QD mismatch vs CI: {qd_ci_rel_err} (exact={exact_split_c_eV}, pred={pred_split_c_eV})"
+
     qd_bounds = []
     mbb_lo_eV, mbb_hi_eV = mp.mpf(C.MBB_KLZ_2024_EV[0]), mp.mpf(C.MBB_KLZ_2024_EV[1])
     for MN_s in ["0.1", "0.3", "1.0", "3.0", "10.0", "100.0"]:
         MN = mp.mpf(MN_s)
-        coef_GeV = (MN**2 * (3 * Lam_mid**2 + MN**2)) / (2 * (Lam_mid**2 + MN**2)**2)
-        # Note: |Theta_{e1}|^2 = U_e^2 / 2; for U_e^2 = 1e-6, solve |dM| / M_N
-        dM_rel_lo = (mbb_lo_eV * mp.mpf("1e-9")) / (mp.mpf("1e-6") * coef_GeV * MN)
-        dM_rel_hi = (mbb_hi_eV * mp.mpf("1e-9")) / (mp.mpf("1e-6") * coef_GeV * MN)
+        k_MN = MN**2 / (Lam_mid**2 + MN**2)
+        # Coefficient multiplying U_e^2 * (|dM|/M_N) [GeV] in the linearized seesaw-consistent formula:
+        coef_lin_GeV = (Lam_mid**2 * MN**3) / (Lam_mid**2 + MN**2)**2
+        denom_eV = mp.mpf("1e-6") * coef_lin_GeV * mp.mpf("1e9")
+        # Direct splitting-only limits (m_ee^{active} negligible)
+        dM_rel_lo = mbb_lo_eV / denom_eV
+        dM_rel_hi = mbb_hi_eV / denom_eV
+        # Conservative triangle-inequality upper limit including worst-case active IO term
+        dM_rel_hi_with_IO_act = (mbb_hi_eV + m_ee_io_max_eV * k_MN) / denom_eV
+        dM_rel_hi_with_NO_act = (mbb_hi_eV + m_ee_no_max_eV * k_MN) / denom_eV
+        # Rederived T2 1-loop naturalness limit on |dM|/M_N at U^2 = 1e-6 (minimum possible U^2 when U_e^2 = 1e-6)
+        t2_qd_coef_GeV = mp.mpf("0.5") * MN**2 * abs(mp.diff(h_gl, MN))
+        dM_rel_T2_U2_1e6 = m_atm / (mp.mpf("1e-6") * t2_qd_coef_GeV)
+        # Comparison ratio: T2 / T4 (>1 means 0nu2beta tighter than 1-loop naturalness; <1 means T2 tighter!)
+        ratio_T2_over_T4_agg = dM_rel_T2_U2_1e6 / dM_rel_lo
+        ratio_T2_over_T4_cons = dM_rel_T2_U2_1e6 / dM_rel_hi
         qd_bounds.append({
             "M_N_GeV": MN_s,
-            "max_dM_over_M_at_Ue2_1e_6_KLZ_agg": mp.nstr(min(mp.mpf(1), dM_rel_lo), 8),
-            "max_dM_over_M_at_Ue2_1e_6_KLZ_cons": mp.nstr(min(mp.mpf(1), dM_rel_hi), 8),
+            "m_bb_split_per_Ue2_dMrel_eV": mp.nstr(coef_lin_GeV * mp.mpf("1e9"), 8),
+            "max_dM_over_M_KLZ_28meV_split_only": mp.nstr(min(mp.mpf(1), dM_rel_lo), 8),
+            "max_dM_over_M_KLZ_122meV_split_only": mp.nstr(min(mp.mpf(1), dM_rel_hi), 8),
+            "max_dM_over_M_KLZ_122meV_plus_NO_active": mp.nstr(min(mp.mpf(1), dM_rel_hi_with_NO_act), 8),
+            "max_dM_over_M_KLZ_122meV_plus_IO_active": mp.nstr(min(mp.mpf(1), dM_rel_hi_with_IO_act), 8),
+            "max_dM_over_M_KLZ_28meV_unclipped": mp.nstr(dM_rel_lo, 8),
+            "max_dM_over_M_KLZ_122meV_unclipped": mp.nstr(dM_rel_hi, 8),
+            "T2_1loop_nat_max_dM_over_M_at_U2_1e_6": mp.nstr(min(mp.mpf(1), dM_rel_T2_U2_1e6), 8),
+            "T2_over_T4_tightness_ratio_28meV": mp.nstr(ratio_T2_over_T4_agg, 6),
+            "T2_over_T4_tightness_ratio_122meV": mp.nstr(ratio_T2_over_T4_cons, 6),
         })
 
     out = {
@@ -224,13 +309,21 @@ def main() -> None:
         "precision_dps": 80,
         "symbolic_proofs": sym,
         "Lambda_beta_GeV": {"lo": "0.100", "mid": "0.159", "hi": "0.250"},
-        "kamland_zen_band_placeholder_eV": list(C.MBB_KLZ_2024_EV),
+        "kamland_zen_2024_band_eV": list(C.MBB_KLZ_2024_EV),
         "active_mbb_range_n2": {
             "NO_with_SK": active_mbb_range_n2("NO", C.NUFIT_60_WITH_SK),
             "IO_with_SK": active_mbb_range_n2("IO", C.NUFIT_60_WITH_SK),
         },
         "degenerate_mass_scan": scan_rows,
         "exact_sign_flip_zeros": zeros,
+        "seesaw_QD_formula_CI_check": {
+            "MN_GeV": "10.0",
+            "dM_over_M": "1e-3",
+            "Ue2": mp.nstr(ci_chk["Ue2"], 10),
+            "exact_split_eV": mp.nstr(exact_split_c_eV, 10),
+            "formula_pred_eV": mp.nstr(pred_split_c_eV, 10),
+            "rel_err": mp.nstr(qd_ci_rel_err, 6),
+        },
         "quasi_dirac_dM_bounds_from_KLZ": qd_bounds,
     }
     (ROOT / "data" / "results_t4.json").write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")

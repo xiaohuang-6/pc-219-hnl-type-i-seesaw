@@ -1,6 +1,6 @@
 TESTS_PASSED=22/22
   [PASS] T01_simplex_sum_rule: max|sum(f)-1|=1.0e-10
-  [PASS] T02_arb_enclosure_contains_witness: bad_enclosures=0
+  [PASS] T02_arb_enclosure_and_witness_validated: bad_enclosures=0
   [PASS] T03_ci_U2_exceeds_seesaw_floor: ratio=2.2121e+5
   [PASS] T04_IO_vs_NO_mass_sum_ratio: ratio=1.6828
   [PASS] T05_n3_null_vertex_octant_theorem: NO(e=False,|Ue1|^2=0.6767), IO(mu=False,|Umu3|^2=0.5377)
@@ -8,20 +8,20 @@ TESTS_PASSED=22/22
   [PASS] T07_Re_omega_exact_invariance: diff=7.779e-62
   [PASS] T08_exact_BLbar_tree_and_1loop_zero: max|m_tree|=0.0, max|dm_1L|=0.0
   [PASS] T09_GL_kernel_continuity_at_MZ: rel_jump=1.0e-8
-  [PASS] T10_1loop_deg_prop_and_TeV_dominance: deg_rel=2.139e-10, TeV_ratio=28.32
+  [PASS] T10_1loop_deg_prop_seesaw_id_and_TeV: deg_rel=2.139e-10, TeV_ratio=28.32, qd_err=8.69e-7
   [PASS] T11_shrock_boundary_conditions: rho(0)=1.0, rho(140MeV)=0.0
   [PASS] T12_majorana_dirac_factor_2: max_err=0.0
-  [PASS] T13_phase_space_and_goldstone: i_ok=True, g_ok=True
-  [PASS] T14_BBN_inverse_lifetime_scaling: ratio=50.000001
-  [PASS] T15_0nu2beta_exact_sign_flip_zeros: max_res=3.27e-81
+  [PASS] T13_phase_space_W_threshold_goldstone: i_ok=True, g_ok=True, ew_monotone=True
+  [PASS] T14_BBN_per_state_and_mpi_threshold: tau_ratio=50.0, pair_ratio=2.0, below_mpi_NA=True
+  [PASS] T15_0nu2beta_zeros_and_seesaw_QD: max_res=3.27e-81, qd_ci_err=1.754e-6
   [PASS] T16_IO_mbb_floor_above_15meV: IO_mbb_min=0.0181992 eV
   [PASS] T17_inami_lim_dipole_limits: g(1)=0.25, g(1e8)=0.9999995
-  [PASS] T18_MEG2_monotonic_and_window_closure: areas=12.4327->9.5544->2.4763
+  [PASS] T18_MEG2_and_osc_compatible_window: NO_LNC=13.7674->10.8789->3.7342, IO_LNC=11.1105->8.3026->1.1648
   [PASS] T19_ARS_QKE_positivity_CP_and_washout: K_ratio=300.0, YB_CP0=-1.56e-28
   [PASS] T20_audit_no_hardcoded_booleans_and_live_flag: forbidden=False, eq37_flagged=True
   [PASS] T21_manifest_tamper_and_extra_file_rejected: tamper=sha256 mismatch for data/dummy.json: expected 936353965b4ba9180e3acb781d81aa634390ac95fd2874a9cbc4c4846b49fbd4 got d5154e7d734954444dd26578147b2a7ecb672a9e61827d48233a23401e3668c6; extra=untracked file outside manifest: data/sneaky.json
   [PASS] T22_verify_sh_refuses_python_O: rc=1
-CPP17_CROSSCHECK=PASS warnings=0 pairs=12 max_rel_diff=1.409e-08
+CPP17_CROSSCHECK=PASS warnings=0 pairs=12 max_rel_diff=1.196e-03
 MANIFEST=22 files verified
 AUDIT_COUNTS={"checked_by_calculation": 16, "manual_reading_only": 18, "outside_tolerance_or_flagged": 3, "within_tolerance": 13}
 PYC_COUNT=0

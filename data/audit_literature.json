@@ -123,7 +123,7 @@
       "computed_value": "1.044563509e-7",
       "id": "GL02_eq48_prefactor",
       "location": "Eq. (48)-(49) and m_W = g v / 2",
-      "note": "Exact electroweak relation; Higgs term (1/(32 pi^2)) * (sqrt(2)/v)^2 gives identical 1/(16 pi^2 v^2).",
+      "note": "Exact electroweak relation; verified directly in hep-ph/0207229v2 Eqs. (48)-(49) where Higgs term (1/(32 pi^2)) * (sqrt(2)/v)^2 gives identical +1/(16 pi^2 v^2).",
       "printed_value": "1.044563508633692e-7",
       "quantity": "Z-loop prefactor g^2 / (64 pi^2 m_W^2) vs 1 / (16 pi^2 v^2) [GeV^-2]",
       "rel_diff": "2.78828e-16",
@@ -274,7 +274,7 @@
     {
       "basis": "pdf_text_inspection",
       "id": "BORS21_2008_00749",
-      "note": "Meson-driven p <-> n conversion tightens BBN HNL lifetime ceiling to tau_N < 0.02 s for m_N > m_pi (factor ~5 stronger than prior 0.1 s).",
+      "note": "Meson-driven p <-> n conversion yields 0.023 s <= tau_N <= 40 s excluded for m_N > 140 MeV (abstract quotes tau_N < 0.02 s; factor ~5 stronger than prior 0.1 s), formulated explicitly for two nearly-degenerate HNLs forming a quasi-Dirac pair (per-state mixing U_I^2 = U^2_tot/2).",
       "source": "A. Boyarsky et al., Phys. Rev. D 104, 023517 (2021), arXiv:2008.00749v2"
     },
     {

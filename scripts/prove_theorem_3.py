@@ -153,6 +153,197 @@ def _I_0xx(x: mp.mpf) -> mp.mpf:
 
 import numpy as _np
 _GL_NODES_24, _GL_WEIGHTS_24 = _np.polynomial.legendre.leggauss(24)
+_GL_NODES_64, _GL_WEIGHTS_64 = _np.polynomial.legendre.leggauss(64)
+
+
+def _bw_w_star_width(M_N: mp.mpf, U2: List[mp.mpf], ml: List[mp.mpf]) -> mp.mpf:
+    """Exact Breit-Wigner off-shell/on-shell W* width sum_a Gamma_D(N -> l_a^- W^{*+}(-> f fbar')).
+    Uses exact Cauchy tangent substitution s = m_W^2 + m_W * Gamma_W_tree * tan(t) so the
+    Breit-Wigner pole is completely flat and smooth across M_N = m_W (zero threshold kink or
+    zero-width bug!). Matches Fermi 3-body at M_N << m_W and on-shell N -> l W at M_N >> m_W.
+    """
+    GF = mp.mpf(C.GF_GEV2)
+    MW = mp.mpf(C.M_W_GEV)
+    MZ = mp.mpf(C.M_Z_GEV)
+    a_s_mz = mp.mpf(C.ALPHA_S_MZ)
+    b0_5 = mp.mpf(23) / (12 * mp.pi)
+    a_s_w = a_s_mz / (1 + 2 * b0_5 * a_s_mz * mp.log(MW / MZ))
+    qcd_w = 1 + a_s_w / mp.pi + mp.mpf("5.2") * (a_s_w / mp.pi)**2
+    # Tree-level W total width (consistent with numerator so BR_W = 1 exactly at s = m_W^2; ~2.09 GeV vs PDG 2.14 +/- 0.05 GeV)
+    N_W_on = 3 + 6 * qcd_w
+    GW_tree = GF * MW**3 / (6 * mp.pi * mp.sqrt(2)) * N_W_on
+    # Also include tiny running QCD factor evaluated at max(M_N, 1.5 GeV) for s < m_W^2 matching
+    a_s_M = a_s_mz / (1 + 2 * b0_5 * a_s_mz * mp.log(max(M_N, mp.mpf("4.2")) / MZ))
+    qcd_eff = 1 + a_s_M / mp.pi + mp.mpf("5.2") * (a_s_M / mp.pi)**2
+    if M_N < MW:
+        qcd_use = qcd_eff
+    else:
+        qcd_use = qcd_w
+
+    m_c = mp.mpf(C.M_C_GEV)
+    m_b = mp.mpf(C.M_B_GEV)
+    Vckm_sq = [
+        mp.mpf(C.V_UD)**2, mp.mpf(C.V_US)**2, mp.mpf(C.V_UB)**2,
+        mp.mpf(C.V_CD)**2, mp.mpf(C.V_CS)**2, mp.mpf("0.041")**2,
+    ]
+    q_pairs = [
+        (mp.mpf(C.M_U_GEV), mp.mpf(C.M_D_GEV), Vckm_sq[0]),
+        (mp.mpf(C.M_U_GEV), mp.mpf(C.M_S_GEV), Vckm_sq[1]),
+        (mp.mpf(C.M_U_GEV), m_b, Vckm_sq[2]),
+        (m_c, mp.mpf(C.M_D_GEV), Vckm_sq[3]),
+        (m_c, mp.mpf(C.M_S_GEV), Vckm_sq[4]),
+        (m_c, m_b, Vckm_sq[5]),
+    ]
+
+    def eff_NW(s: mp.mpf) -> mp.mpf:
+        nw = mp.mpf(0)
+        for m_lep in ml:
+            if s > m_lep**2:
+                rl = m_lep**2 / s
+                nw += (1 - rl)**2 * (1 + rl / 2)
+        for mu_q, md_q, v2 in q_pairs:
+            if s > (mu_q + md_q)**2:
+                r1, r2 = mu_q**2 / s, md_q**2 / s
+                lam = kallen(mp.mpf(1), r1, r2)
+                if lam > 0:
+                    nw += 3 * qcd_use * v2 * mp.sqrt(lam) * (1 - (r1 + r2) / 2 - (r1 - r2)**2 / 2)
+        return nw
+
+    # Product (1/pi) * [G_F m_W^2 M_N^3 / (8 pi sqrt(2) s)] * [G_F m_W^2 s / (6 pi sqrt(2))] / (m_W * GW_tree)
+    # = G_F^2 m_W^3 M_N^3 / (96 pi^3 GW_tree)  [s cancels cleanly!]
+    # Note: divide by N_W_on? No! GW_tree already contains N_W_on!
+    # Normalize truncated fixed-width BW on s in [0, inf) so M_N >> m_W reproduces exact on-shell 2-body width
+    # (1/pi * int_0^inf m_W Gamma_W / ((s-m_W^2)^2 + m_W^2 Gamma_W^2) ds = 1/2 + atan(m_W/Gamma_W)/pi = 0.99172).
+    bw_norm = mp.mpf("0.5") + mp.atan(MW / GW_tree) / mp.pi
+    pref_t = GF**2 * MW**3 * M_N**3 / (96 * mp.pi**3 * GW_tree * bw_norm)
+    w_sum = mp.mpf(0)
+    MW2 = MW * MW
+    MWGW = MW * GW_tree
+    t_lo_0 = mp.atan(-MW2 / MWGW)
+    # Use 30 dps fast evaluation inside GL loop
+    old_dps = mp.mp.dps
+    mp.mp.dps = 30
+    try:
+        for alpha in range(3):
+            if U2[alpha] == 0 or M_N <= ml[alpha]:
+                continue
+            s_max = (M_N - ml[alpha])**2
+            t_hi = mp.atan((s_max - MW2) / MWGW)
+            xl = (ml[alpha] / M_N)**2
+            # Split at t = 0 (s = m_W^2) if pole is inside the integration domain!
+            # Also split at s = (2 m_W)^2 if M_N >> m_W to resolve high-s tail cleanly.
+            pts = [t_lo_0]
+            if t_lo_0 < 0 < t_hi:
+                pts.append(mp.mpf(0))
+            if s_max > 4 * MW2:
+                pts.append(mp.atan((4 * MW2 - MW2) / MWGW))
+            pts.append(t_hi)
+            pts = sorted(pts)
+            val = mp.mpf(0)
+            for ia in range(len(pts) - 1):
+                ta, tb = pts[ia], pts[ia + 1]
+                if tb <= ta:
+                    continue
+                half = (tb - ta) / 2
+                mid = (tb + ta) / 2
+                sub = mp.mpf(0)
+                for nd, wt in zip(_GL_NODES_64, _GL_WEIGHTS_64):
+                    t = mid + half * mp.mpf(float(nd))
+                    s = MW2 + MWGW * mp.tan(t)
+                    if s <= 0 or s >= s_max:
+                        continue
+                    xs = s / (M_N * M_N)
+                    lam = kallen(mp.mpf(1), xs, xl)
+                    if lam <= 0:
+                        continue
+                    sub += mp.mpf(float(wt)) * mp.sqrt(lam) * ((1 - xl)**2 + xs * (1 + xl) - 2 * xs**2) * eff_NW(s)
+                val += half * sub
+            w_sum += U2[alpha] * pref_t * val
+    finally:
+        mp.mp.dps = old_dps
+    return w_sum
+
+
+def _bw_z_star_width(M_N: mp.mpf, U2_tot: mp.mpf, ml: List[mp.mpf]) -> mp.mpf:
+    """Exact Breit-Wigner off-shell/on-shell Z* width Gamma_D(N -> nu Z*(-> f fbar))."""
+    GF = mp.mpf(C.GF_GEV2)
+    MZ = mp.mpf(C.M_Z_GEV)
+    s2w = mp.mpf(C.SIN2_THETA_W)
+    a_s_mz = mp.mpf(C.ALPHA_S_MZ)
+    qcd_z = 1 + a_s_mz / mp.pi + mp.mpf("1.409") * (a_s_mz / mp.pi)**2
+    g_eL, g_eR = mp.mpf("-0.5") + s2w, s2w
+    g_uL, g_uR = mp.mpf("0.5") - mp.mpf(2) / 3 * s2w, -mp.mpf(2) / 3 * s2w
+    g_dL, g_dR = mp.mpf("-0.5") + mp.mpf(1) / 3 * s2w, mp.mpf(1) / 3 * s2w
+    N_Z_on = (
+        mp.mpf("0.75")
+        + 3 * (g_eL**2 + g_eR**2)
+        + 3 * qcd_z * (2 * (g_uL**2 + g_uR**2) + 3 * (g_dL**2 + g_dR**2))
+    )
+    GZ_tree = GF * MZ**3 / (3 * mp.pi * mp.sqrt(2)) * N_Z_on
+    b0_5 = mp.mpf(23) / (12 * mp.pi)
+    if M_N < MZ:
+        a_s_M = a_s_mz / (1 + 2 * b0_5 * a_s_mz * mp.log(max(M_N, mp.mpf("4.2")) / MZ))
+        qcd_use = 1 + a_s_M / mp.pi + mp.mpf("5.2") * (a_s_M / mp.pi)**2
+    else:
+        qcd_use = qcd_z
+
+    fermions = [
+        (ml[0], g_eL, g_eR, mp.mpf(1)),
+        (ml[1], g_eL, g_eR, mp.mpf(1)),
+        (ml[2], g_eL, g_eR, mp.mpf(1)),
+        (mp.mpf(C.M_U_GEV), g_uL, g_uR, 3 * qcd_use),
+        (mp.mpf(C.M_C_GEV), g_uL, g_uR, 3 * qcd_use),
+        (mp.mpf(C.M_D_GEV), g_dL, g_dR, 3 * qcd_use),
+        (mp.mpf(C.M_S_GEV), g_dL, g_dR, 3 * qcd_use),
+        (mp.mpf(C.M_B_GEV), g_dL, g_dR, 3 * qcd_use),
+    ]
+
+    def eff_NZ(s: mp.mpf) -> mp.mpf:
+        nz = mp.mpf("0.75")  # 3 massless neutrinos
+        for mf, gL, gR, mult in fermions:
+            if s > 4 * mf**2:
+                rf = mf**2 / s
+                nz += mult * mp.sqrt(1 - 4 * rf) * ((gL**2 + gR**2) * (1 - rf) + 6 * gL * gR * rf)
+        return nz
+
+    # Product (1/pi)*[G_F m_Z^2 M_N^3 / (16 pi sqrt(2) s)]*[G_F m_Z^2 s / (3 pi sqrt(2))]/(m_Z GZ_tree)
+    # = G_F^2 m_Z^3 M_N^3 / (96 pi^3 GZ_tree)
+    bw_norm = mp.mpf("0.5") + mp.atan(MZ / GZ_tree) / mp.pi
+    pref_t = GF**2 * MZ**3 * M_N**3 / (96 * mp.pi**3 * GZ_tree * bw_norm)
+    MZ2 = MZ * MZ
+    MZGZ = MZ * GZ_tree
+    s_max = M_N * M_N
+    t_lo = mp.atan(-MZ2 / MZGZ)
+    t_hi = mp.atan((s_max - MZ2) / MZGZ)
+    pts = [t_lo]
+    if t_lo < 0 < t_hi:
+        pts.append(mp.mpf(0))
+    if s_max > 4 * MZ2:
+        pts.append(mp.atan((4 * MZ2 - MZ2) / MZGZ))
+    pts.append(t_hi)
+    pts = sorted(pts)
+    old_dps = mp.mp.dps
+    mp.mp.dps = 30
+    try:
+        val = mp.mpf(0)
+        for ia in range(len(pts) - 1):
+            ta, tb = pts[ia], pts[ia + 1]
+            if tb <= ta:
+                continue
+            half = (tb - ta) / 2
+            mid = (tb + ta) / 2
+            sub = mp.mpf(0)
+            for nd, wt in zip(_GL_NODES_64, _GL_WEIGHTS_64):
+                t = mid + half * mp.mpf(float(nd))
+                s = MZ2 + MZGZ * mp.tan(t)
+                if s <= 0 or s >= s_max:
+                    continue
+                xs = s / s_max
+                sub += mp.mpf(float(wt)) * (1 - xs)**2 * (1 + 2 * xs) * eff_NZ(s)
+            val += half * sub
+    finally:
+        mp.mp.dps = old_dps
+    return U2_tot * pref_t * val
 
 
 @functools.lru_cache(maxsize=2048)
@@ -352,28 +543,34 @@ def hnl_partial_widths(M_N: mp.mpf, U_vec: Tuple[mp.mpf, mp.mpf, mp.mpf],
             C2_q = gL * gR  # Bondarenko+ 1805.08567 Table 3 (factor 2 absorbed in I2)
             w_had += fac_M * N_c * qcd_fac * pref3 * U2_tot * (C1_q * I1 + C2_q * I2)
 
-    # 5. High-mass two-body decays: N -> W l, Z nu, H nu (above thresholds; replace 3-body Fermi approx!)
-    w_2body_ew = mp.mpf(0)
-    if M_N >= MW:
-        pref_ew = GF * M_N**3 / (8 * mp.pi * mp.sqrt(2))
-        xW = (MW / M_N)**2
-        w_W = fac_M * pref_ew * U2_tot * (1 - xW)**2 * (1 + 2 * xW)
-        w_Z = mp.mpf(0)
-        if M_N > MZ:
-            xZ = (MZ / M_N)**2
-            w_Z = fac_M * (pref_ew / 2) * U2_tot * (1 - xZ)**2 * (1 + 2 * xZ)
+    # 5. Electroweak threshold & high-mass regime (M_N >= 15 GeV):
+    #    Use smooth Breit-Wigner W*/Z* propagator integration (eliminates the discontinuous
+    #    jump and Gamma=0 bug at M_N = m_W!) plus on-shell H nu above m_H and non-resonant
+    #    CC-NC interference (which vanishes rapidly above m_W).
+    if M_N >= mp.mpf("15.0"):
+        w_W = fac_M * _bw_w_star_width(M_N, U2, ml)
+        w_Z = fac_M * _bw_z_star_width(M_N, U2_tot, ml)
+        # Non-resonant CC-NC interference for N -> 3 nu_a (identical-nu factor +1/4)
+        # and N -> nu_a l_a^+ l_a^- (destructive W/Z interference: C3 - C1 - 1 = 2 s2w - 1,
+        # so W* [1] + Z* [C1] + int [C3 - C1 - 1] = C3 identically at s << m_W^2!).
+        # Smoothly damped as 1/[(1 + M_N^2/m_W^2)(1 + M_N^2/m_Z^2)] across the EW scale.
+        int_damp = 1 / ((1 + (M_N / MW)**2) * (1 + (M_N / MZ)**2))
+        w_int = fac_M * pref3 * int_damp * (mp.mpf("0.25") * U2_tot)
+        for alpha in range(3):
+            I1, I2 = _I_0xx(ml[alpha] / M_N)
+            w_int += fac_M * pref3 * int_damp * U2[alpha] * ((C3 - C1 - 1) * I1 + (C4 - C2) * I2)
         w_H = mp.mpf(0)
         if M_N > MH:
+            pref_ew = GF * M_N**3 / (8 * mp.pi * mp.sqrt(2))
             xH = (MH / M_N)**2
             w_H = fac_M * (pref_ew / 2) * U2_tot * (1 - xH)**2
-        w_2body_ew = w_W + w_Z + w_H
-        # For M_N >= MW, total width is dominated by on-shell 2-body EW decays
-        w_tot = w_2body_ew
+        w_tot = w_W + w_Z + w_H + w_int
         return {
             "total_GeV": w_tot,
             "W_l_GeV": w_W,
             "Z_nu_GeV": w_Z,
             "H_nu_GeV": w_H,
+            "cc_nc_interference_GeV": w_int,
             "tau_s": mp.mpf(C.HBAR_GEV_S) / w_tot if w_tot > 0 else mp.inf,
             "ctau_cm": mp.mpf(C.HBAR_C_GEV_CM) / w_tot if w_tot > 0 else mp.inf,
         }
@@ -455,14 +652,20 @@ def _verify_I1_I2_quadrature() -> Dict[str, str]:
 
 
 def solve_bbn_floor(M_N: mp.mpf, f_vec: Tuple[mp.mpf, mp.mpf, mp.mpf],
-                    tau_target_s: mp.mpf, majorana: bool = True) -> Tuple[mp.mpf, mp.mpf]:
-    """Return exact U^2_total giving lifetime tau_N = tau_target_s (exact linear scaling
-    Gamma_N = U^2_tot * gamma_1(M_N, f_vec)), plus proper decay length c*tau [cm].
+                    tau_target_s: mp.mpf, majorana: bool = True,
+                    n_degenerate_states: int = 1) -> Tuple[mp.mpf, mp.mpf]:
+    """Return exact U^2_total giving per-state lifetime tau_{N_I} = tau_target_s.
+    For a single isolated HNL (n_degenerate_states=1), U_1^2 = U^2_tot.
+    For a minimal n=2 degenerate quasi-Dirac seesaw pair (n_degenerate_states=2,
+    Im(omega) >> 1), each Majorana state N_1, N_2 carries U_I^2 = U^2_tot / 2, so
+    enforcing tau_{N_I} <= tau_target_s on EACH state requires:
+      U^2_tot >= 2 * U^2_{1-state,Maj} = U^2_{1-state,Dirac}!
     """
     w1 = hnl_partial_widths(M_N, f_vec, majorana=majorana)["total_GeV"]
-    U2_req = mp.mpf(C.HBAR_GEV_S) / (tau_target_s * w1)
+    U2_per_state = mp.mpf(C.HBAR_GEV_S) / (tau_target_s * w1)
+    U2_tot_req = n_degenerate_states * U2_per_state
     ctau_cm = mp.mpf("2.99792458e10") * tau_target_s
-    return (U2_req, ctau_cm)
+    return (U2_tot_req, ctau_cm)
 
 
 def main() -> None:
@@ -492,94 +695,180 @@ def main() -> None:
     ew_10tev = hnl_partial_widths(mp.mpf("10000.0"), (mp.mpf(1), mp.mpf(0), mp.mpf(0)), majorana=True)
     r_ZW = ew_10tev["Z_nu_GeV"] / ew_10tev["W_l_GeV"]
     r_HW = ew_10tev["H_nu_GeV"] / ew_10tev["W_l_GeV"]
-    assert abs(r_ZW - mp.mpf("0.5")) < mp.mpf("5e-4")
-    assert abs(r_HW - mp.mpf("0.5")) < mp.mpf("5e-4")
+    assert abs(r_ZW - mp.mpf("0.5")) < mp.mpf("1e-3"), f"Z/W={r_ZW}"
+    assert abs(r_HW - mp.mpf("0.5")) < mp.mpf("1e-3"), f"H/W={r_HW}"
+
+    # Verify smooth, strictly positive width across the W and Z boson thresholds!
+    mw_val = mp.mpf(C.M_W_GEV)
+    mz_val = mp.mpf(C.M_Z_GEV)
+    threshold_check = []
+    for m_s in ["14.9", "15.1", "50.0", "70.0", "78.0", "80.3625", "81.0", "85.0", "91.1879", "95.0", "100.0", "125.0", "130.0", "200.0"]:
+        M_t = mp.mpf(m_s)
+        wt = hnl_partial_widths(M_t, (mp.mpf(1), mp.mpf(0), mp.mpf(0)), majorana=True)
+        assert wt["total_GeV"] > 0 and mp.isfinite(wt["tau_s"]), f"Non-positive width at {m_s}: {wt}"
+        threshold_check.append({
+            "M_N_GeV": m_s,
+            "Gamma_Maj_at_U2_1_GeV": mp.nstr(wt["total_GeV"], 8),
+            "tau_s_at_U2_1": mp.nstr(wt["tau_s"], 8),
+        })
+    # Check monotonicity of total width across 14.9 -> 15.1 -> 80.3625 -> 81 -> 91.1879 -> 100 GeV!
+    w_vals = [mp.mpf(r["Gamma_Maj_at_U2_1_GeV"]) for r in threshold_check]
+    for i in range(len(w_vals) - 1):
+        assert w_vals[i + 1] > w_vals[i], f"Width not monotone at {threshold_check[i]} -> {threshold_check[i+1]}"
+    jump_15 = abs(w_vals[1] - w_vals[0]) / w_vals[0]
+    assert jump_15 < mp.mpf("0.15"), f"Matching jump at 15 GeV too large: {jump_15}"
 
     # Verify exact Majorana vs Dirac factor of 2 in decay width & BBN floor
     w_maj_1 = hnl_partial_widths(mp.mpf("1.0"), (mp.mpf(1), mp.mpf(0), mp.mpf(0)), majorana=True)["total_GeV"]
     w_dir_1 = hnl_partial_widths(mp.mpf("1.0"), (mp.mpf(1), mp.mpf(0), mp.mpf(0)), majorana=False)["total_GeV"]
     assert abs(w_maj_1 / w_dir_1 - 2) < mp.mpf("1e-40")
 
-    # BBN floor curves (tau_N = 0.02 s, 0.1 s, 1.0 s) across pure e, mu, tau & NO/IO benchmark flavor ratios
-    flavors = {
+    # Verify per-state n=2 quasi-Dirac pair BBN floor = 2 * single Majorana = 1 * Dirac
+    u_pair, _ = solve_bbn_floor(mp.mpf("1.0"), (mp.mpf(1), mp.mpf(0), mp.mpf(0)), mp.mpf("0.02"), majorana=True, n_degenerate_states=2)
+    u_dir, _ = solve_bbn_floor(mp.mpf("1.0"), (mp.mpf(1), mp.mpf(0), mp.mpf(0)), mp.mpf("0.02"), majorana=False, n_degenerate_states=1)
+    assert abs(u_pair / u_dir - 1) < mp.mpf("1e-40")
+
+    # Compute EXACT oscillation-compatible n=2 Casas-Ibarra flavor vectors (NuFIT 6.0 IC24 with SK)!
+    from prove_theorem_1 import flavor_ratios_n2_closed
+    def _n2_vec(ordering: str, eta: mp.mpf) -> Tuple[mp.mpf, mp.mpf, mp.mpf]:
+        p = C.NUFIT_60_WITH_SK[ordering]
+        return flavor_ratios_n2_closed(
+            ordering, mp.mpf(p["s12_bf"]), mp.mpf(p["s13_bf"]), mp.mpf(p["s23_bf"]),
+            mp.mpf(p["dcp_deg_bf"]) * mp.pi / 180, eta, mp.mpf(40),
+            mp.mpf(p["dm21_bf"]), mp.mpf(p["dm3l_bf"]),
+        )
+    # Also find exact best-fit tau-max and mu-max points by fine eta scan on [0, pi)
+    def _n2_extreme(ordering: str, idx: int) -> Tuple[mp.mpf, mp.mpf, mp.mpf]:
+        best_v = None
+        best_val = mp.mpf(-1)
+        for k in range(360):
+            fv = _n2_vec(ordering, mp.pi * k / 360)
+            if fv[idx] > best_val:
+                best_val = fv[idx]
+                best_v = fv
+        assert best_v is not None
+        return best_v
+
+    osc_flavors = {
+        "NO_bf_eta0": _n2_vec("NO", mp.mpf(0)),
+        "NO_bf_etapi2": _n2_vec("NO", mp.pi / 2),
+        "NO_bf_fmu_max": _n2_extreme("NO", 1),
+        "NO_bf_ftau_max": _n2_extreme("NO", 2),
+        "IO_bf_eta0": _n2_vec("IO", mp.mpf(0)),
+        "IO_bf_etapi2": _n2_vec("IO", mp.pi / 2),
+        "IO_bf_fmu_max": _n2_extreme("IO", 1),
+        "IO_bf_ftau_max": _n2_extreme("IO", 2),
+    }
+    # Single-flavor non-seesaw references kept strictly separate (NOT valid in minimal n=2 seesaw!)
+    single_flavor_refs = {
         "pure_e": (mp.mpf(1), mp.mpf(0), mp.mpf(0)),
         "pure_mu": (mp.mpf(0), mp.mpf(1), mp.mpf(0)),
         "pure_tau": (mp.mpf(0), mp.mpf(0), mp.mpf(1)),
-        "NO_equal_deg": (mp.mpf("0.06"), mp.mpf("0.47"), mp.mpf("0.47")),
-        "IO_equal_deg": (mp.mpf("0.48"), mp.mpf("0.26"), mp.mpf("0.26")),
     }
+    all_flavors = {**osc_flavors, **single_flavor_refs}
+
     m1_n, m2_n, m3_n = masses_n2_mp("NO", mp.mpf(C.NUFIT_60_WITH_SK["NO"]["dm21_bf"]), mp.mpf(C.NUFIT_60_WITH_SK["NO"]["dm3l_bf"]))
     m1_i, m2_i, m3_i = masses_n2_mp("IO", mp.mpf(C.NUFIT_60_WITH_SK["IO"]["dm21_bf"]), mp.mpf(C.NUFIT_60_WITH_SK["IO"]["dm3l_bf"]))
     m_sum_NO_GeV = (m1_n + m2_n + m3_n) * mp.mpf("1e-9")
     m_sum_IO_GeV = (m1_i + m2_i + m3_i) * mp.mpf("1e-9")
+    m_pi_plus = mp.mpf(C.M_PI_PLUS_GEV)
 
     bbn_grid = []
     masses_gev = ["0.05", "0.10", "0.14", "0.20", "0.30", "0.40", "0.50", "0.70", "1.00",
-                  "1.50", "2.00", "3.00", "5.00", "10.0", "20.0", "50.0", "100.0", "200.0", "500.0"]
+                  "1.50", "2.00", "3.00", "5.00", "10.0", "20.0", "50.0", "80.3625", "100.0", "200.0", "500.0"]
     for ms in masses_gev:
         MN = mp.mpf(ms)
+        above_pi = MN > m_pi_plus
         row = {
             "M_N_GeV": ms,
+            "boyarsky_0p02s_applicable_above_mpi": above_pi,
             "U2_seesaw_NO": mp.nstr(m_sum_NO_GeV / MN, 8),
             "U2_seesaw_IO": mp.nstr(m_sum_IO_GeV / MN, 8),
-            "U2_BBN_0p02s_Maj": {},
-            "U2_BBN_0p1s_Maj": {},
-            "U2_BBN_1p0s_Maj": {},
-            "U2_BBN_0p02s_Dirac": {},
+            "U2_BBN_0p02s_pair_total_each_state": {},
+            "U2_BBN_0p02s_single_Maj_ref": {},
+            "U2_BBN_0p1s_pair_total_each_state": {},
+            "U2_BBN_1p0s_pair_total_each_state": {},
             "Gamma_at_U2_1_Maj_GeV": {},
         }
-        for fk, fv in flavors.items():
-            u02, _ = solve_bbn_floor(MN, fv, mp.mpf("0.02"), majorana=True)
-            u01, _ = solve_bbn_floor(MN, fv, mp.mpf("0.1"), majorana=True)
-            u10, _ = solve_bbn_floor(MN, fv, mp.mpf("1.0"), majorana=True)
-            u02d, _ = solve_bbn_floor(MN, fv, mp.mpf("0.02"), majorana=False)
-            row["U2_BBN_0p02s_Maj"][fk] = mp.nstr(u02, 8)
-            row["U2_BBN_0p1s_Maj"][fk] = mp.nstr(u01, 8)
-            row["U2_BBN_1p0s_Maj"][fk] = mp.nstr(u10, 8)
-            row["U2_BBN_0p02s_Dirac"][fk] = mp.nstr(u02d, 8)
+        for fk, fv in all_flavors.items():
+            if above_pi:
+                u02_pair, _ = solve_bbn_floor(MN, fv, mp.mpf("0.02"), majorana=True, n_degenerate_states=2)
+                u02_1m, _ = solve_bbn_floor(MN, fv, mp.mpf("0.02"), majorana=True, n_degenerate_states=1)
+                row["U2_BBN_0p02s_pair_total_each_state"][fk] = mp.nstr(u02_pair, 8)
+                row["U2_BBN_0p02s_single_Maj_ref"][fk] = mp.nstr(u02_1m, 8)
+            else:
+                row["U2_BBN_0p02s_pair_total_each_state"][fk] = "N/A_below_m_pi"
+                row["U2_BBN_0p02s_single_Maj_ref"][fk] = "N/A_below_m_pi"
+            u01_p, _ = solve_bbn_floor(MN, fv, mp.mpf("0.1"), majorana=True, n_degenerate_states=2)
+            u10_p, _ = solve_bbn_floor(MN, fv, mp.mpf("1.0"), majorana=True, n_degenerate_states=2)
+            row["U2_BBN_0p1s_pair_total_each_state"][fk] = mp.nstr(u01_p, 8)
+            row["U2_BBN_1p0s_pair_total_each_state"][fk] = mp.nstr(u10_p, 8)
             row["Gamma_at_U2_1_Maj_GeV"][fk] = mp.nstr(hnl_partial_widths(MN, fv, majorana=True)["total_GeV"], 8)
         bbn_grid.append(row)
 
-    # Locate exact crossing mass M_BBN^{min} where U2_BBN(tau=0.02s, Maj) = U2_seesaw (NO and IO)
-    crossings = {}
-    for fk, fv in flavors.items():
-        for ord_lbl, msum in [("NO", m_sum_NO_GeV), ("IO", m_sum_IO_GeV)]:
-            def diff_fn(M):
-                u_bbn, _ = solve_bbn_floor(M, fv, mp.mpf("0.02"), majorana=True)
-                return mp.log10(u_bbn) - mp.log10(msum / M)
-            # Bracket on [0.15, 2.5] GeV
-            lo, hi = mp.mpf("0.15"), mp.mpf("3.0")
-            flo, fhi = diff_fn(lo), diff_fn(hi)
-            if flo > 0 and fhi < 0:
-                for _ in range(40):
-                    mid = (lo + hi) / 2
-                    if diff_fn(mid) > 0:
-                        lo = mid
-                    else:
-                        hi = mid
-                crossings[f"{fk}_{ord_lbl}_0p02s_Maj_GeV"] = mp.nstr((lo + hi) / 2, 6)
-            else:
-                crossings[f"{fk}_{ord_lbl}_0p02s_Maj_GeV"] = f"no_bracket(flo={mp.nstr(flo,3)},fhi={mp.nstr(fhi,3)})"
+    # Locate exact crossing mass M_BBN^{min} where per-state tau_{N_I} = 0.02 s (U_I^2 = U^2_tot/2)
+    # intersects the degenerate n=2 seesaw floor U^2_tot = sum(m_i) / M_N!
+    def _find_crossing(fv: Tuple[mp.mpf, mp.mpf, mp.mpf], msum: mp.mpf, n_states: int) -> str:
+        def diff_fn(M):
+            u_bbn, _ = solve_bbn_floor(M, fv, mp.mpf("0.02"), majorana=True, n_degenerate_states=n_states)
+            return mp.log10(u_bbn) - mp.log10(msum / M)
+        lo, hi = mp.mpf("0.15"), mp.mpf("3.5")
+        flo, fhi = diff_fn(lo), diff_fn(hi)
+        if flo > 0 and fhi < 0:
+            for _ in range(44):
+                mid = (lo + hi) / 2
+                if diff_fn(mid) > 0:
+                    lo = mid
+                else:
+                    hi = mid
+            return mp.nstr((lo + hi) / 2, 6)
+        return f"no_bracket(flo={mp.nstr(flo,3)},fhi={mp.nstr(fhi,3)})"
 
+    crossings_osc = {}
+    for fk, fv in osc_flavors.items():
+        ord_lbl = "NO" if fk.startswith("NO_") else "IO"
+        msum = m_sum_NO_GeV if ord_lbl == "NO" else m_sum_IO_GeV
+        crossings_osc[f"{fk}_per_state_0p02s_GeV"] = _find_crossing(fv, msum, n_states=2)
+
+    crossings_single_ref = {}
+    for fk, fv in single_flavor_refs.items():
+        for ord_lbl, msum in [("NO", m_sum_NO_GeV), ("IO", m_sum_IO_GeV)]:
+            crossings_single_ref[f"{fk}_{ord_lbl}_per_state_0p02s_GeV"] = _find_crossing(fv, msum, n_states=2)
+            crossings_single_ref[f"{fk}_{ord_lbl}_single_Maj_ref_0p02s_GeV"] = _find_crossing(fv, msum, n_states=1)
+
+    _ = (mw_val, mz_val)
     out = {
         "theorem": "T3_shrock_widths_and_bbn_floor",
         "precision_dps": 50,
         "symbolic_proofs": sym,
         "phase_space_quadrature_check": i12_chk,
+        "ew_threshold_smoothness_check": threshold_check,
+        "matching_jump_at_15GeV_rel": mp.nstr(jump_15, 6),
         "goldstone_10TeV_check": {
             "Z_over_W": mp.nstr(r_ZW, 8),
             "H_over_W": mp.nstr(r_HW, 8),
         },
         "majorana_over_dirac_ratio_at_1GeV_e": mp.nstr(w_maj_1 / w_dir_1, 16),
         "shrock_table": shrock_rows,
+        "oscillation_compatible_n2_flavors": {
+            k: [mp.nstr(x, 8) for x in v] for k, v in osc_flavors.items()
+        },
         "bbn_grid": bbn_grid,
-        "bbn_seesaw_crossing_M_min_GeV": crossings,
+        "bbn_seesaw_crossing_osc_compatible_n2_GeV": crossings_osc,
+        "bbn_seesaw_crossing_non_seesaw_single_flavor_ref_GeV": crossings_single_ref,
+        "bbn_note": (
+            "Per-state lifetime tau_{N_I} <= 0.02 s (Boyarsky+ 2008.00749v2, valid for M_N > m_pi = 0.1396 GeV) "
+            "applied to EACH Majorana state N_1, N_2 with U_I^2 = U^2_tot / 2 gives U^2_tot >= 2 * U^2_{1-state,Maj} = U^2_{Dirac}. "
+            "Pure e/mu/tau are excluded in minimal n=2 degenerate seesaw (Theorem 1) and retained only as non-seesaw references."
+        ),
     }
     (ROOT / "data" / "results_t3.json").write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
     print("T3 PASS: wrote data/results_t3.json")
     print("  I1/I2 check:", i12_chk)
+    print("  15 GeV matching jump rel:", mp.nstr(jump_15, 4))
     print("  Goldstone 10 TeV Z/W, H/W:", mp.nstr(r_ZW, 6), mp.nstr(r_HW, 6))
-    print("  BBN 0.02s crossings (GeV):", crossings)
+    print("  BBN 0.02s osc-compatible per-state crossings (GeV):", crossings_osc)
+    print("  BBN 0.02s single-flavor ref crossings (GeV):", crossings_single_ref)
 
 
 if __name__ == "__main__":

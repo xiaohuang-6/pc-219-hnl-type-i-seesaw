@@ -158,6 +158,13 @@ def symbolic_proofs() -> Dict[str, object]:
     lam_series = sp.series(lam_light, t_s, 0, 7).removeO()
     assert sp.simplify(lam_series - MN * (-t_s**2 + t_s**4 - 2 * t_s**6)) == 0
 
+    # Explicit monotonicity check in u = cos(delta_CP) for NO mu/tau (justifies endpoint slice in max mode)
+    u_s, s12_s, s13_s, s23_s = sp.symbols("u_s s12_s s13_s s23_s", positive=True)
+    ua2_no_mu = (1 - s12_s) * (1 - s23_s) + s12_s * s23_s * s13_s - 2 * sp.sqrt(s12_s * (1 - s12_s) * s23_s * (1 - s23_s) * s13_s) * u_s
+    ua2_no_tau = (1 - s12_s) * s23_s + s12_s * (1 - s23_s) * s13_s + 2 * sp.sqrt(s12_s * (1 - s12_s) * s23_s * (1 - s23_s) * s13_s) * u_s
+    assert sp.simplify(sp.diff(ua2_no_mu, u_s) + 2 * sp.sqrt(s12_s * (1 - s12_s) * s23_s * (1 - s23_s) * s13_s)) == 0
+    assert sp.simplify(sp.diff(ua2_no_tau, u_s) - 2 * sp.sqrt(s12_s * (1 - s12_s) * s23_s * (1 - s23_s) * s13_s)) == 0
+
     # Unused dummy suppress
     _ = (eps, m11, m12, m22, mD, mDT, MR, MRinv, R3)
 
@@ -171,6 +178,7 @@ def symbolic_proofs() -> Dict[str, object]:
         "n2_nondegenerate_U2_total_formula": "((m_a+m_b)/2)*(1/M1+1/M2)*cosh(2y) + ((m_a-m_b)/2)*(1/M1-1/M2)*cos(2x)",
         "n2_sharp_lower_bound_ma_le_mb_M1_le_M2": "m_a/M_1 + m_b/M_2",
         "n2_swap_gap_formula": "(m_b - m_a)*(M_2 - M_1)/(M_1*M_2)",
+        "n2_NO_mu_tau_cos_dcp_monotonicity_verified": True,
         "n3_SO3C_factor_orthogonality_and_det_1": True,
         "toy_1plus1_seesaw_expansion": "M_N*(-t^2 + t^4 - 2*t^6) + O(t^8)",
     }
@@ -294,59 +302,107 @@ def verify_n2_ci_numerical(nufit_set: dict, ordering: str) -> Dict[str, str]:
 # 3. Certified 80-dps python-flint Arb branch-and-bound flavor-ratio bounds
 # ---------------------------------------------------------------------------
 
-def _arb_from_bounds(lo: arb, hi: arb) -> arb:
-    mid = (lo + hi) / 2
-    rad = (hi - lo) / 2
-    if rad < 0:
-        rad = arb(0)
-    return arb(mid, rad)
+from decimal import Decimal, localcontext, ROUND_FLOOR, ROUND_CEILING
+from fractions import Fraction
+
+
+def _exact_arb_to_fraction(x: arb) -> Fraction:
+    """Convert an exact (zero-radius) finite arb ball to an exact Python Fraction."""
+    assert x.is_finite(), f"Non-finite arb: {x}"
+    assert x.is_exact(), f"Expected exact arb, got {x}"
+    m_z, e_z = x.man_exp()
+    m, e = int(m_z), int(e_z)
+    if m == 0:
+        return Fraction(0)
+    if e >= 0:
+        return Fraction(m << e, 1)
+    return Fraction(m, 1 << (-e))
+
+
+def _arb_rad_upper_fraction(x: arb) -> Fraction:
+    """Strict exact Fraction upper bound on the radius of a finite arb ball x."""
+    r = x.rad()
+    assert r.is_finite(), f"Non-finite arb radius: {x}"
+    if r.is_exact():
+        return _exact_arb_to_fraction(r)
+    # In case radius ball itself carries rounding error, take upper() recursively (max depth 2)
+    rm = _exact_arb_to_fraction(r.mid())
+    rr = r.rad()
+    assert rr.is_exact()
+    return abs(rm) + abs(_exact_arb_to_fraction(rr))
+
+
+def _arb_bounds_fraction(x: arb) -> Tuple[Fraction, Fraction]:
+    """Return exact Fractions (lo, hi) provably containing the entire arb ball x."""
+    assert x.is_finite(), f"Non-finite arb: {x}"
+    m = _exact_arb_to_fraction(x.mid())
+    r = _arb_rad_upper_fraction(x)
+    return (m - r, m + r)
+
+
+def _frac_to_outward_dec(fr: Fraction, upper: bool, sig_digits: int = 16) -> str:
+    """Format an exact Fraction as a decimal string provably <= fr (if upper=False)
+    or >= fr (if upper=True), verified via exact Fraction round-trip assertion!
+    """
+    if fr == 0:
+        return "0.0"
+    with localcontext() as ctx:
+        ctx.prec = sig_digits + 20
+        ctx.rounding = ROUND_CEILING if upper else ROUND_FLOOR
+        d = Decimal(fr.numerator) / Decimal(fr.denominator)
+        # Round to sig_digits significant figures outward!
+        adj = d.adjusted()
+        quant_exp = adj - (sig_digits - 1)
+        q = Decimal(10) ** quant_exp
+        d_out = d.quantize(q, rounding=ROUND_CEILING if upper else ROUND_FLOOR)
+        s = str(d_out)
+    # Strict mathematical round-trip verification
+    fr_out = Fraction(s)
+    if upper:
+        assert fr_out >= fr, f"Outward upper rounding failed: {s} < {float(fr)}"
+    else:
+        assert fr_out <= fr, f"Outward lower rounding failed: {s} > {float(fr)}"
+    return s
+
+
+def _arb_to_outward_dec(x: arb, upper: bool, sig_digits: int = 16) -> str:
+    lo_f, hi_f = _arb_bounds_fraction(x)
+    return _frac_to_outward_dec(hi_f if upper else lo_f, upper=upper, sig_digits=sig_digits)
 
 
 def _arb_nonneg_sqrt(x: arb) -> arb:
-    lo = x.lower()
-    hi = x.upper()
-    if hi < 0:
-        return arb(0)
-    lo_c = arb(0) if lo < 0 else lo
-    return _arb_from_bounds(lo_c, hi).sqrt()
+    """Certified outward-rounded enclosure of sqrt(max(0, x)) using nonnegative_part()."""
+    nn = x.nonnegative_part()
+    assert nn.is_finite()
+    return nn.sqrt()
 
 
-def _arb_interval_sq_diff(a: arb, b: arb) -> arb:
-    """Tight certified enclosure of (a - b)^2 for intervals a, b."""
-    d = a - b
-    lo = d.lower()
-    hi = d.upper()
-    if lo <= 0 and hi >= 0:
-        m = max(abs(lo), abs(hi))
-        return arb(arb(0), m * m)  # wait: arb(mid, rad) -> [0, m^2] via mid=m^2/2, rad=m^2/2
-    sq_lo = lo * lo if lo > 0 else hi * hi
-    sq_hi = hi * hi if lo > 0 else lo * lo
-    mid = (sq_lo + sq_hi) / 2
-    rad = (sq_hi - sq_lo) / 2
-    return arb(mid, rad)
+def _arb_make_hull(lo: arb, hi: arb) -> arb:
+    """Exact outward-rounded arb ball containing both balls lo and hi."""
+    return lo.lower().union(hi.upper())
 
 
-def _sq_diff_enclosure(a: arb, b: arb) -> Tuple[mp.mpf, mp.mpf]:
-    """Return exact (lo, hi) bounds on (a - b)^2 as mpf."""
-    d = a - b
-    lo_f = float(d.lower())  # only used for sign check safely? Better use arb comparisons!
-    _ = lo_f
-    if d.lower() <= 0 and d.upper() >= 0:
-        m = max(abs(d.lower()), abs(d.upper()))
-        return (mp.mpf(0), mp.mpf(str(m.mid()))**2 + mp.mpf(str(m.rad())) * 3 * mp.mpf(str(m.mid())) + mp.mpf("1e-60"))
-    # exact arb bounds
-    s1 = d.lower() * d.lower()
-    s2 = d.upper() * d.upper()
-    lo_a = min(s1, s2)
-    hi_a = max(s1, s2)
-    # conservative outer conversion using lower()/upper() strings
-    return (mp.mpf(str(lo_a.lower())) if hasattr(lo_a, "lower") else mp.mpf(lo_a.str(30, radius=False)),
-            mp.mpf(str(hi_a.upper())) if hasattr(hi_a, "upper") else mp.mpf(hi_a.str(30, radius=False)))
+def _arb_midpoint_point(lo: arb, hi: arb) -> arb:
+    """Return an exact (zero-radius) dyadic arb ball near the midpoint of [lo, hi]."""
+    return ((lo.lower() + hi.upper()) / 2).mid()
+
+
+def _arb_point_in_dec_range(val: arb, lo_str: str, hi_str: str) -> arb:
+    """Clamp an exact arb midpoint strictly inside [Fraction(lo_str), Fraction(hi_str)]."""
+    assert val.is_finite()
+    f_lo = Fraction(lo_str)
+    f_hi = Fraction(hi_str)
+    f_v = _exact_arb_to_fraction(val.mid())
+    if f_v < f_lo:
+        return arb(lo_str)
+    if f_v > f_hi:
+        return arb(hi_str)
+    return val.mid()
 
 
 def eval_f_extrema_arb(ordering: str, flavor: int, mode: str, box: List[arb]) -> Tuple[arb, arb]:
-    """Evaluate exact certified Arb enclosure of f_alpha^{min} or f_alpha^{max}
-    on box = [s12, s13, s23, u_cos_dcp, r_ratio].
+    """Evaluate exact certified outward-rounded Arb bounds (lo, hi) of
+    f_alpha^{min} or f_alpha^{max} over box = [s12, s13, s23, u_cos_dcp, r_ratio].
     """
     s12, s13, s23, u, r = box
     c12 = _arb_nonneg_sqrt(arb(1) - s12)
@@ -357,7 +413,6 @@ def eval_f_extrema_arb(ordering: str, flavor: int, mode: str, box: List[arb]) ->
     st23 = _arb_nonneg_sqrt(s23)
 
     if ordering == "NO":
-        # (a, b) = (2, 3)
         if flavor == 0:  # e
             ua = st12 * c13
             ub = st13
@@ -370,7 +425,6 @@ def eval_f_extrema_arb(ordering: str, flavor: int, mode: str, box: List[arb]) ->
             ua = _arb_nonneg_sqrt(ua_sq)
             ub = c23 * c13
     else:
-        # IO: (a, b) = (1, 2)
         if flavor == 0:  # e
             ua = c12 * c13
             ub = st12 * c13
@@ -388,264 +442,349 @@ def eval_f_extrema_arb(ordering: str, flavor: int, mode: str, box: List[arb]) ->
     denom = arb(1) + r * r
     if mode == "max":
         s = r * ua + ub
-        return ((s * s) / denom).lower(), ((s * s) / denom).upper()
+        val = (s * s) / denom
+        return (val.lower(), val.upper())
     else:
         d = r * ua - ub
-        dl = d.lower()
-        du = d.upper()
-        if dl <= 0 and du >= 0:
-            m = max(abs(dl), abs(du))
-            return arb(0), ((m * m) / denom).upper()
-        lo_sq = min(dl * dl, du * du)
-        hi_sq = max(dl * dl, du * du)
-        return (lo_sq / denom).lower(), (hi_sq / denom).upper()
+        # Exact outward enclosure of d^2 on [inf(d), sup(d)]:
+        dl_f, _ = _arb_bounds_fraction(d.lower())
+        _, du_f = _arb_bounds_fraction(d.upper())
+        if dl_f <= 0 and du_f >= 0:
+            # 0 is in d => lower bound on d^2 is 0; upper bound is max(|d.lower()|, |d.upper()|)^2
+            d_sq_hi = (d.abs_upper() * d.abs_upper()).upper()
+            return (arb(0), (d_sq_hi / denom).upper())
+        d_sq = d * d
+        val = d_sq.nonnegative_part() / denom
+        return (val.lower().nonnegative_part().lower(), val.upper())
 
 
-def _arb_to_float_out(x: arb, upper: bool) -> str:
-    # Print high-precision outer decimal rigorously (30 digits)
-    val = mp.mpf(x.upper().str(40, radius=False)) if upper else mp.mpf(x.lower().str(40, radius=False))
-    if upper:
-        val = val + mp.mpf("1e-35") * (abs(val) + 1)
-    else:
-        val = val - mp.mpf("1e-35") * (abs(val) + 1)
-    return mp.nstr(val, 16)
+def _cos_range_arb(lo_deg: str, hi_deg: str) -> Tuple[arb, arb]:
+    """Rigorous outward-rounded arb enclosure of {cos(theta) : theta in [lo_deg, hi_deg]}."""
+    a_f = Fraction(lo_deg)
+    b_f = Fraction(hi_deg)
+    if b_f - a_f >= 360:
+        return (arb(-1), arb(1))
+    deg2rad = arb.pi() / arb(180)
+    vals = [(arb(lo_deg) * deg2rad).cos(), (arb(hi_deg) * deg2rad).cos()]
+    k_lo = int(a_f // 180) - 1
+    k_hi = int(b_f // 180) + 2
+    for k in range(k_lo, k_hi + 1):
+        ang = Fraction(180 * k)
+        if a_f <= ang <= b_f:
+            vals.append(arb(1) if k % 2 == 0 else arb(-1))
+    lo_a = vals[0].lower()
+    hi_a = vals[0].upper()
+    for v in vals[1:]:
+        lo_a = lo_a.min(v.lower()).lower()
+        hi_a = hi_a.max(v.upper()).upper()
+    lo_a = lo_a.max(arb(-1)).lower()
+    hi_a = hi_a.min(arb(1)).upper()
+    return (lo_a, hi_a)
 
 
-def eval_point_exact_mp(ordering: str, flavor: int, mode: str,
-                        s12: mp.mpf, s13: mp.mpf, s23: mp.mpf, u: mp.mpf, r: mp.mpf) -> mp.mpf:
-    c12, st12 = mp.sqrt(1 - s12), mp.sqrt(s12)
-    c13, st13 = mp.sqrt(1 - s13), mp.sqrt(s13)
-    c23, st23 = mp.sqrt(1 - s23), mp.sqrt(s23)
+def _r_range_arb(ordering: str, dm21_lohi: Tuple[str, str], dm3l_lohi: Tuple[str, str]) -> Tuple[arb, arb]:
+    """Rigorous outward-rounded arb enclosure of r = (m_a / m_b)^{1/2} directly from decimal inputs."""
+    d21_iv = arb(dm21_lohi[0]).union(arb(dm21_lohi[1]))
+    d3_a = abs(arb(dm3l_lohi[0]))
+    d3_b = abs(arb(dm3l_lohi[1]))
+    d3_iv = d3_a.union(d3_b)
+    ratio = d21_iv / d3_iv
     if ordering == "NO":
-        if flavor == 0:
-            ua, ub = st12 * c13, st13
-        elif flavor == 1:
-            ua = mp.sqrt(max(mp.mpf(0), (1 - s12) * (1 - s23) + s12 * s23 * s13 - 2 * st12 * c12 * st23 * c23 * st13 * u))
-            ub = st23 * c13
-        else:
-            ua = mp.sqrt(max(mp.mpf(0), (1 - s12) * s23 + s12 * (1 - s23) * s13 + 2 * st12 * c12 * st23 * c23 * st13 * u))
-            ub = c23 * c13
+        r_iv = ratio.sqrt().sqrt()
     else:
-        if flavor == 0:
-            ua, ub = c12 * c13, st12 * c13
-        elif flavor == 1:
-            ua = mp.sqrt(max(mp.mpf(0), s12 * (1 - s23) + (1 - s12) * s23 * s13 + 2 * st12 * c12 * st23 * c23 * st13 * u))
-            ub = mp.sqrt(max(mp.mpf(0), (1 - s12) * (1 - s23) + s12 * s23 * s13 - 2 * st12 * c12 * st23 * c23 * st13 * u))
+        r_iv = (arb(1) - ratio).nonnegative_part().sqrt().sqrt()
+    return (r_iv.lower(), r_iv.upper())
+
+
+def _arb_key_hint(x: arb, maximize: bool) -> float:
+    """Floating-point priority HINT ONLY (never used for certified bounding or pruning!)."""
+    s = x.upper().str(16, radius=False) if maximize else x.lower().str(16, radius=False)
+    v = float(s)
+    return -v if maximize else v
+
+
+def _validate_and_eval_witness_arb(ordering: str, flavor: int, mode: str,
+                                   pt_arb: List[arb], init_box_iv: List[Tuple[arb, arb]]) -> Tuple[List[arb], arb, arb]:
+    """Validate that candidate witness pt_arb lies strictly inside init_box_iv (each coordinate
+    clamped/verified via exact Fraction comparison against the initial outward-rounded bounds)
+    and return (validated_pt_arb, w_lo, w_hi) evaluated purely in 80-dps Arb!
+    """
+    valid_pt: List[arb] = []
+    for d in range(5):
+        lo_a, hi_a = init_box_iv[d]
+        lo_f, _ = _arb_bounds_fraction(lo_a)
+        _, hi_f = _arb_bounds_fraction(hi_a)
+        p_mid = pt_arb[d].mid()
+        p_f = _exact_arb_to_fraction(p_mid)
+        if p_f < lo_f:
+            # Use exact lower endpoint midpoint guaranteed inside [lo_a, hi_a]
+            valid_pt.append(lo_a.upper() if _arb_bounds_fraction(lo_a.upper())[1] <= hi_f else _arb_midpoint_point(lo_a, hi_a))
+        elif p_f > hi_f:
+            valid_pt.append(hi_a.lower() if _arb_bounds_fraction(hi_a.lower())[0] >= lo_f else _arb_midpoint_point(lo_a, hi_a))
         else:
-            ua = mp.sqrt(max(mp.mpf(0), s12 * s23 + (1 - s12) * (1 - s23) * s13 - 2 * st12 * c12 * st23 * c23 * st13 * u))
-            ub = mp.sqrt(max(mp.mpf(0), (1 - s12) * s23 + s12 * (1 - s23) * s13 + 2 * st12 * c12 * st23 * c23 * st13 * u))
-    val = (r * ua + ub)**2 / (1 + r * r) if mode == "max" else (r * ua - ub)**2 / (1 + r * r)
-    return val
+            valid_pt.append(p_mid)
+    # Verify containment explicitly in exact Fractions (for exact-point coordinates inside init_box_iv)
+    for d in range(5):
+        p_lo, p_hi = _arb_bounds_fraction(valid_pt[d])
+        b_lo, _ = _arb_bounds_fraction(init_box_iv[d][0])
+        _, b_hi = _arb_bounds_fraction(init_box_iv[d][1])
+        assert b_lo <= p_lo and p_hi <= b_hi, f"Witness dim {d} outside initial box!"
+    w_lo, w_hi = eval_f_extrema_arb(ordering, flavor, mode, valid_pt)
+    return (valid_pt, w_lo, w_hi)
+
+
+def _arb_strictly_better_to_prune(mode: str, box_bound: arb, w_cert: arb) -> bool:
+    """Exact certified pruning condition (ZERO fudge factor!):
+    - For max: prune iff sup(box_bound) < inf(w_cert).
+    - For min: prune iff inf(box_bound) > sup(w_cert).
+    """
+    if mode == "max":
+        _, bh = _arb_bounds_fraction(box_bound.upper())
+        wl, _ = _arb_bounds_fraction(w_cert.lower())
+        return bh < wl
+    else:
+        bl, _ = _arb_bounds_fraction(box_bound.lower())
+        _, wh = _arb_bounds_fraction(w_cert.upper())
+        return bl > wh
 
 
 def certify_bound_bnb(ordering: str, flavor: int, mode: str,
-                      ranges: List[Tuple[str, str]],
-                      tol: float = 2e-5, max_iters: int = 8000) -> Dict[str, object]:
-    """Certified branch-and-bound using 80-dps python-flint Arb over active variables."""
-    init_iv = [arb(a) if a == b else (arb(a) + arb(b)) / 2 + arb(0, (arb(b) - arb(a)) / 2) for a, b in ranges]
-    # Exact safe construction using arb mid/rad with outer rounding
-    init_lo_hi: List[Tuple[arb, arb]] = [(arb(a).lower(), arb(b).upper()) for a, b in ranges]
-
+                      init_lo_hi: List[Tuple[arb, arb]],
+                      tol: float = 5e-5, max_iters: int = 16000) -> Dict[str, object]:
+    """Fully rigorous outward-rounded branch-and-bound in 80-dps python-flint Arb.
+    Guarantees:
+      1. Outward-rounded initial box (constructed directly in Arb from published decimals).
+      2. Certified witness enclosure evaluated in Arb at a validated point inside the box.
+      3. Zero float-key soundness bugs: float is priority-hint ONLY; termination takes the
+         exact Arb extreme over ALL remaining boxes (heap union done_boxes) and the witness!
+      4. Exact Fraction-verified outward-rounded decimal output strings.
+    """
     def make_box(lohi: List[Tuple[arb, arb]]) -> List[arb]:
-        out = []
-        for lo, hi in lohi:
-            mid = (lo + hi) / 2
-            rad = (hi - lo) / 2
-            if rad < 0:
-                rad = arb(0)
-            out.append(arb(mid, rad))
-        return out
+        return [_arb_make_hull(lo, hi) for lo, hi in lohi]
 
-    def mid_mp(lohi: List[Tuple[arb, arb]]) -> List[mp.mpf]:
-        return [mp.mpf(((lo + hi) / 2).str(40, radius=False)) for lo, hi in lohi]
+    def mid_arb_pt(lohi: List[Tuple[arb, arb]]) -> List[arb]:
+        return [_arb_midpoint_point(lo, hi) for lo, hi in lohi]
+
+    active_dims = [0, 1, 4] if flavor == 0 else [0, 1, 2, 3, 4]
 
     def pick_dim(lohi: List[Tuple[arb, arb]]) -> int:
-        # Ignore fixed dims (e.g. flavor e ignores s23, u)
-        active = [0, 1, 4] if flavor == 0 else [0, 1, 2, 3, 4]
-        best_d = active[0]
-        best_w = arb(-1)
-        for d in active:
-            w = lohi[d][1] - lohi[d][0]
-            # Weight u less slightly if huge because it multiplies s13^(1/2)
-            scale = arb("0.2") if d == 3 else (arb("2.0") if d == 4 else arb(1))
+        best_d = active_dims[0]
+        best_w = Fraction(-1)
+        for d in active_dims:
+            dl, _ = _arb_bounds_fraction(lohi[d][0])
+            _, dh = _arb_bounds_fraction(lohi[d][1])
+            w = max(Fraction(0), dh - dl)
+            scale = Fraction(1, 5) if d == 3 else (Fraction(2, 1) if d == 4 else Fraction(1, 1))
             ws = w * scale
             if ws > best_w:
                 best_w = ws
                 best_d = d
         return best_d
 
-    # Note: for flavor NO mu/tau, u enters linearly, so exact extrema over u are at endpoints!
-    # Handle that directly by checking endpoint sub-boxes when flavor > 0 and ordering == "NO"
-    start_boxes = [init_lo_hi]
-    if flavor > 0 and ordering == "NO":
+    # Rigorous endpoint reduction for NO flavor > 0 in max mode:
+    #   NO mu: ua^2 = A - B*u (B >= 0), ub indep of u, r > 0 => strictly decreasing in u => max at u_lo!
+    #   NO tau: ua^2 = A + B*u (B >= 0), ub indep of u, r > 0 => strictly increasing in u => max at u_hi!
+    start_boxes = [list(init_lo_hi)]
+    if ordering == "NO" and flavor > 0 and mode == "max":
         ulo, uhi = init_lo_hi[3]
-        if uhi > ulo:
-            b1 = list(init_lo_hi); b1[3] = (ulo, ulo)
-            b2 = list(init_lo_hi); b2[3] = (uhi, uhi)
-            # Also for min mode, if r*ua - ub crosses zero strictly inside u, include full u interval!
-            if mode == "max":
-                start_boxes = [b1, b2]
+        b_ep = list(init_lo_hi)
+        b_ep[3] = (ulo, ulo) if flavor == 1 else (uhi, uhi)
+        start_boxes = [b_ep]
 
-    best_incumbent: mp.mpf = eval_point_exact_mp(ordering, flavor, mode, *mid_mp(init_lo_hi))
-    best_witness = mid_mp(init_lo_hi)
-    # Seed corners for fast tight incumbent
-    active_dims = [0, 1, 4] if flavor == 0 else [0, 1, 2, 3, 4]
-    corner_masks = [0, (1 << len(active_dims)) - 1]
-    for i in range(len(active_dims)):
-        corner_masks.append(1 << i)
+    # Seed validated witness from midpoint and selected corners
+    best_pt, best_w_lo, best_w_hi = _validate_and_eval_witness_arb(
+        ordering, flavor, mode, mid_arb_pt(start_boxes[0]), init_lo_hi
+    )
+    best_cert = best_w_lo if mode == "max" else best_w_hi
+    best_cert_f = _arb_bounds_fraction(best_cert)[0 if mode == "max" else 1]
+
+    corner_masks = [0, (1 << len(active_dims)) - 1] + [1 << i for i in range(len(active_dims))]
     for mask in corner_masks:
-        pt = mid_mp(init_lo_hi)
+        pt = mid_arb_pt(start_boxes[0])
         for idx, d in enumerate(active_dims):
-            val_a = init_lo_hi[d][1] if (mask >> idx) & 1 else init_lo_hi[d][0]
-            pt[d] = mp.mpf(val_a.str(40, radius=False))
-        v = eval_point_exact_mp(ordering, flavor, mode, *pt)
-        if (mode == "max" and v > best_incumbent) or (mode == "min" and v < best_incumbent):
-            best_incumbent = v
-            best_witness = pt
+            pt[d] = start_boxes[0][d][1].lower() if ((mask >> idx) & 1) else start_boxes[0][d][0].upper()
+        # Keep endpoint guaranteed inside init_lo_hi
+        vpt, wl, wh = _validate_and_eval_witness_arb(ordering, flavor, mode, pt, init_lo_hi)
+        cand_cert = wl if mode == "max" else wh
+        cand_f = _arb_bounds_fraction(cand_cert)[0 if mode == "max" else 1]
+        if (mode == "max" and cand_f > best_cert_f) or (mode == "min" and cand_f < best_cert_f):
+            best_pt, best_w_lo, best_w_hi, best_cert, best_cert_f = vpt, wl, wh, cand_cert, cand_f
 
     heap: List[Tuple[float, int, arb, List[Tuple[arb, arb]]]] = []
+    done_boxes: List[Tuple[arb, List[Tuple[arb, arb]]]] = []
     counter = 0
     for sb in start_boxes:
         lo_b, hi_b = eval_f_extrema_arb(ordering, flavor, mode, make_box(sb))
-        key = -float(hi_b.upper().str(16, radius=False)) if mode == "max" else float(lo_b.lower().str(16, radius=False))
-        bound = hi_b if mode == "max" else lo_b
-        heapq.heappush(heap, (key, counter, bound, sb))
-        counter += 1
+        cb = hi_b if mode == "max" else lo_b
+        if not _arb_strictly_better_to_prune(mode, cb, best_cert):
+            heapq.heappush(heap, (_arb_key_hint(cb, mode == "max"), counter, cb, sb))
+            counter += 1
 
+    tol_f = Fraction(str(tol))
     iters = 0
+    terminated_by = "empty"
     while heap and iters < max_iters:
         iters += 1
         _, _, bound, lohi = heapq.heappop(heap)
-        pt = mid_mp(lohi)
-        v = eval_point_exact_mp(ordering, flavor, mode, *pt)
-        if (mode == "max" and v > best_incumbent) or (mode == "min" and v < best_incumbent):
-            best_incumbent = v
-            best_witness = pt
+        if _arb_strictly_better_to_prune(mode, bound, best_cert):
+            continue
+        # Evaluate midpoint witness rigorously inside init_lo_hi
+        vpt, wl, wh = _validate_and_eval_witness_arb(ordering, flavor, mode, mid_arb_pt(lohi), init_lo_hi)
+        cand_cert = wl if mode == "max" else wh
+        cand_f = _arb_bounds_fraction(cand_cert)[0 if mode == "max" else 1]
+        if (mode == "max" and cand_f > best_cert_f) or (mode == "min" and cand_f < best_cert_f):
+            best_pt, best_w_lo, best_w_hi, best_cert, best_cert_f = vpt, wl, wh, cand_cert, cand_f
 
-        b_mp = mp.mpf(bound.upper().str(40, radius=False)) if mode == "max" else mp.mpf(bound.lower().str(40, radius=False))
-        gap = (b_mp - best_incumbent) if mode == "max" else (best_incumbent - b_mp)
-        if gap <= mp.mpf(str(tol)):
-            # Reinsert and break; top of heap gives certified outer bound
-            key = -float(bound.upper().str(16, radius=False)) if mode == "max" else float(bound.lower().str(16, radius=False))
-            heapq.heappush(heap, (key, counter, bound, lohi))
-            break
+        # Check gap using exact global check only on popped node? Wait: float hint might not pop exact worst node!
+        # So check gap on popped node only to decide whether to subdivide vs defer to done_boxes;
+        # after loop ends, exact global extreme is taken over ALL remaining nodes in heap U done_boxes!
+        b_f = _arb_bounds_fraction(bound)[1 if mode == "max" else 0]
+        gap_f = (b_f - best_cert_f) if mode == "max" else (best_cert_f - b_f)
+        if gap_f <= tol_f:
+            done_boxes.append((bound, lohi))
+            continue
 
         d = pick_dim(lohi)
         lo_d, hi_d = lohi[d]
-        if hi_d <= lo_d:
-            key = -float(bound.upper().str(16, radius=False)) if mode == "max" else float(bound.lower().str(16, radius=False))
-            heapq.heappush(heap, (key, counter, bound, lohi))
-            break
-        mid_d = (lo_d + hi_d) / 2
+        dl_f, _ = _arb_bounds_fraction(lo_d)
+        _, dh_f = _arb_bounds_fraction(hi_d)
+        if dh_f <= dl_f:
+            done_boxes.append((bound, lohi))
+            continue
+        mid_d = _arb_midpoint_point(lo_d, hi_d)
+        m_f = _exact_arb_to_fraction(mid_d)
+        if not (dl_f < m_f < dh_f):
+            done_boxes.append((bound, lohi))
+            continue
         left = list(lohi); left[d] = (lo_d, mid_d)
         right = list(lohi); right[d] = (mid_d, hi_d)
         for child in (left, right):
             lb, hb = eval_f_extrema_arb(ordering, flavor, mode, make_box(child))
             cb = hb if mode == "max" else lb
-            cb_mp = mp.mpf(cb.upper().str(40, radius=False)) if mode == "max" else mp.mpf(cb.lower().str(40, radius=False))
-            if (mode == "max" and cb_mp >= best_incumbent - mp.mpf("1e-50")) or (
-                mode == "min" and cb_mp <= best_incumbent + mp.mpf("1e-50")
-            ):
-                key = -float(cb.upper().str(16, radius=False)) if mode == "max" else float(cb.lower().str(16, radius=False))
-                heapq.heappush(heap, (key, counter, cb, child))
+            if not _arb_strictly_better_to_prune(mode, cb, best_cert):
+                heapq.heappush(heap, (_arb_key_hint(cb, mode == "max"), counter, cb, child))
                 counter += 1
-
-    # Certified outer bound is the extreme over remaining heap AND incumbent
-    if heap:
-        top_b = heap[0][2]
-        outer = mp.mpf(top_b.upper().str(40, radius=False)) if mode == "max" else mp.mpf(top_b.lower().str(40, radius=False))
     else:
-        outer = best_incumbent
+        if heap:
+            terminated_by = "max_iters"
+        else:
+            terminated_by = "tol_or_pruned"
+
+    # RIGOROUS GLOBAL OUTER BOUND over ALL remaining boxes (heap UNION done_boxes UNION witness)!
+    remaining_all = [b for _, _, b, _ in heap] + [b for b, _ in done_boxes]
     if mode == "max":
-        outer = max(outer, best_incumbent)
-        enclosure = [best_incumbent, outer]
+        outer = best_cert.upper()
+        for b in remaining_all:
+            outer = outer.max(b.upper()).upper()
+        enc_lo_arb = best_w_lo.lower()
+        enc_hi_arb = outer.upper()
     else:
-        outer = min(outer, best_incumbent)
-        outer = max(mp.mpf(0), outer)
-        enclosure = [outer, best_incumbent]
+        outer = best_cert.lower()
+        for b in remaining_all:
+            outer = outer.min(b.lower()).lower()
+        outer = outer.nonnegative_part().lower()
+        enc_lo_arb = outer.lower()
+        enc_hi_arb = best_w_hi.upper()
 
-    width = enclosure[1] - enclosure[0]
-    _ = init_iv
+    enc_lo_s = _arb_to_outward_dec(enc_lo_arb, upper=False, sig_digits=16)
+    enc_hi_s = _arb_to_outward_dec(enc_hi_arb, upper=True, sig_digits=16)
+    wit_lo_s = _arb_to_outward_dec(best_w_lo, upper=False, sig_digits=16)
+    wit_hi_s = _arb_to_outward_dec(best_w_hi, upper=True, sig_digits=16)
+    width_f = max(Fraction(0), Fraction(enc_hi_s) - Fraction(enc_lo_s))
+    width_s = _frac_to_outward_dec(width_f, upper=True, sig_digits=6)
+
+    # Format witness parameters strictly inside initial box as exact decimals
+    wit_params_dec = []
+    for d in range(5):
+        p_f = _exact_arb_to_fraction(best_pt[d].mid())
+        lo_f, _ = _arb_bounds_fraction(init_lo_hi[d][0])
+        _, hi_f = _arb_bounds_fraction(init_lo_hi[d][1])
+        mid_f = (lo_f + hi_f) / 2
+        s_chosen = None
+        for sd in (30, 84, 90, 96, 110):
+            cand = _frac_to_outward_dec(p_f, upper=(p_f < mid_f), sig_digits=sd)
+            if lo_f <= Fraction(cand) <= hi_f:
+                s_chosen = cand
+                break
+            cand_m = _frac_to_outward_dec(mid_f, upper=False, sig_digits=sd)
+            if lo_f <= Fraction(cand_m) <= hi_f:
+                s_chosen = cand_m
+                break
+            cand_u = _frac_to_outward_dec(lo_f, upper=True, sig_digits=sd)
+            if lo_f <= Fraction(cand_u) <= hi_f:
+                s_chosen = cand_u
+                break
+        assert s_chosen is not None, f"Could not format witness inside box for dim {d}"
+        wit_params_dec.append(s_chosen)
+
     return {
-        "enclosure": [mp.nstr(enclosure[0], 12), mp.nstr(enclosure[1], 12)],
-        "witness_value": mp.nstr(best_incumbent, 12),
-        "width": mp.nstr(width, 6),
+        "enclosure": [enc_lo_s, enc_hi_s],
+        "witness_enclosure": [wit_lo_s, wit_hi_s],
+        "witness_value": wit_lo_s if mode == "max" else wit_hi_s,
+        "width": width_s,
         "iters": iters,
+        "remaining_boxes": len(remaining_all),
+        "heap_unprocessed": len(heap),
+        "terminated_by": terminated_by,
         "witness_params": {
-            "s12": mp.nstr(best_witness[0], 10),
-            "s13": mp.nstr(best_witness[1], 10),
-            "s23": mp.nstr(best_witness[2], 10),
-            "cos_dcp": mp.nstr(best_witness[3], 10),
-            "r_sqrt_ma_over_mb": mp.nstr(best_witness[4], 10),
+            "s12": wit_params_dec[0],
+            "s13": wit_params_dec[1],
+            "s23": wit_params_dec[2],
+            "cos_dcp": wit_params_dec[3],
+            "r_sqrt_ma_over_mb": wit_params_dec[4],
         },
     }
 
 
-def cos_range_from_deg(lo_deg: str, hi_deg: str) -> Tuple[str, str]:
-    a = mp.mpf(lo_deg)
-    b = mp.mpf(hi_deg)
-    if b - a >= 360:
-        return ("-1", "1")
-    vals = [mp.cos(a * mp.pi / 180), mp.cos(b * mp.pi / 180)]
-    # Check integer multiples of 180 strictly inside (a, b)
-    k_lo = int(mp.floor(a / 180)) - 1
-    k_hi = int(mp.ceil(b / 180)) + 1
-    for k in range(k_lo, k_hi + 1):
-        ang = mp.mpf(180 * k)
-        if a <= ang <= b:
-            vals.append(mp.mpf(1) if k % 2 == 0 else mp.mpf(-1))
-    return (mp.nstr(min(vals), 30), mp.nstr(max(vals), 30))
-
-
-def r_range_arb(ordering: str, dm21_lohi: Tuple[str, str], dm3l_lohi: Tuple[str, str]) -> Tuple[str, str]:
-    d21_lo, d21_hi = mp.mpf(dm21_lohi[0]), mp.mpf(dm21_lohi[1])
-    d3_lo, d3_hi = abs(mp.mpf(dm3l_lohi[0])), abs(mp.mpf(dm3l_lohi[1]))
-    d3_min, d3_max = min(d3_lo, d3_hi), max(d3_lo, d3_hi)
-    if ordering == "NO":
-        r_lo = (d21_lo / d3_max) ** mp.mpf("0.25")
-        r_hi = (d21_hi / d3_min) ** mp.mpf("0.25")
-    else:
-        r_lo = (1 - d21_hi / d3_min) ** mp.mpf("0.25")
-        r_hi = (1 - d21_lo / d3_max) ** mp.mpf("0.25")
-    return (mp.nstr(r_lo, 40), mp.nstr(r_hi, 40))
+def _make_init_box_arb(ordering: str, s12_lh: Tuple[str, str], s13_lh: Tuple[str, str],
+                       s23_lh: Tuple[str, str], dcp_deg_lh: Tuple[str, str] | None,
+                       dm21_lh: Tuple[str, str], dm3l_lh: Tuple[str, str]) -> List[Tuple[arb, arb]]:
+    u_pair = (arb(-1), arb(1)) if dcp_deg_lh is None else _cos_range_arb(dcp_deg_lh[0], dcp_deg_lh[1])
+    r_pair = _r_range_arb(ordering, dm21_lh, dm3l_lh)
+    return [
+        (arb(s12_lh[0]).lower(), arb(s12_lh[1]).upper()),
+        (arb(s13_lh[0]).lower(), arb(s13_lh[1]).upper()),
+        (arb(s23_lh[0]).lower(), arb(s23_lh[1]).upper()),
+        u_pair,
+        r_pair,
+    ]
 
 
 def compute_certified_triangle_bounds(nufit_set: dict, ordering: str) -> Dict[str, object]:
     p = nufit_set[ordering]
-    # Best-fit point certified box
-    r_bf = r_range_arb(ordering, (p["dm21_bf"], p["dm21_bf"]), (p["dm3l_bf"], p["dm3l_bf"]))
-    u_bf = mp.nstr(mp.cos(mp.mpf(p["dcp_deg_bf"]) * mp.pi / 180), 40)
-    bf_ranges = [
+    bf_box = _make_init_box_arb(
+        ordering,
         (p["s12_bf"], p["s12_bf"]),
         (p["s13_bf"], p["s13_bf"]),
         (p["s23_bf"], p["s23_bf"]),
-        (u_bf, u_bf),
-        r_bf,
-    ]
-    # 3sigma box (with 3sigma delta_CP)
-    r_3s = r_range_arb(ordering, p["dm21_3s"], p["dm3l_3s"])
-    u_3s = cos_range_from_deg(p["dcp_deg_3s"][0], p["dcp_deg_3s"][1])
-    box_3s = [p["s12_3s"], p["s13_3s"], p["s23_3s"], u_3s, r_3s]
-    # 3sigma box (arbitrary delta_CP in [0, 2pi))
-    box_3s_nodcp = [p["s12_3s"], p["s13_3s"], p["s23_3s"], ("-1", "1"), r_3s]
+        (p["dcp_deg_bf"], p["dcp_deg_bf"]),
+        (p["dm21_bf"], p["dm21_bf"]),
+        (p["dm3l_bf"], p["dm3l_bf"]),
+    )
+    box_3s = _make_init_box_arb(
+        ordering, p["s12_3s"], p["s13_3s"], p["s23_3s"], p["dcp_deg_3s"], p["dm21_3s"], p["dm3l_3s"]
+    )
+    box_3s_nodcp = _make_init_box_arb(
+        ordering, p["s12_3s"], p["s13_3s"], p["s23_3s"], None, p["dm21_3s"], p["dm3l_3s"]
+    )
 
     names = ["f_e", "f_mu", "f_tau"]
     res_bf, res_3s, res_3s_nodcp = {}, {}, {}
     for fl, nm in enumerate(names):
         res_bf[nm] = {
-            "min": certify_bound_bnb(ordering, fl, "min", bf_ranges, tol=1e-12, max_iters=200),
-            "max": certify_bound_bnb(ordering, fl, "max", bf_ranges, tol=1e-12, max_iters=200),
+            "min": certify_bound_bnb(ordering, fl, "min", bf_box, tol=1e-12, max_iters=400),
+            "max": certify_bound_bnb(ordering, fl, "max", bf_box, tol=1e-12, max_iters=400),
         }
         res_3s[nm] = {
-            "min": certify_bound_bnb(ordering, fl, "min", box_3s, tol=5e-5, max_iters=8000),
-            "max": certify_bound_bnb(ordering, fl, "max", box_3s, tol=5e-5, max_iters=8000),
+            "min": certify_bound_bnb(ordering, fl, "min", box_3s, tol=5e-5, max_iters=16000),
+            "max": certify_bound_bnb(ordering, fl, "max", box_3s, tol=5e-5, max_iters=16000),
         }
         res_3s_nodcp[nm] = {
-            "min": certify_bound_bnb(ordering, fl, "min", box_3s_nodcp, tol=5e-5, max_iters=8000),
-            "max": certify_bound_bnb(ordering, fl, "max", box_3s_nodcp, tol=5e-5, max_iters=8000),
+            "min": certify_bound_bnb(ordering, fl, "min", box_3s_nodcp, tol=5e-5, max_iters=16000),
+            "max": certify_bound_bnb(ordering, fl, "max", box_3s_nodcp, tol=5e-5, max_iters=16000),
         }
 
-    # Check exact sum-of-simplex sanity at best-fit midpoint for 72 eta angles
+    # Check exact sum-of-simplex sanity at best-fit midpoint for 36 eta angles
     s12, s13, s23 = mp.mpf(p["s12_bf"]), mp.mpf(p["s13_bf"]), mp.mpf(p["s23_bf"])
     dcp = mp.mpf(p["dcp_deg_bf"]) * mp.pi / 180
     dm21, dm3l = mp.mpf(p["dm21_bf"]), mp.mpf(p["dm3l_bf"])

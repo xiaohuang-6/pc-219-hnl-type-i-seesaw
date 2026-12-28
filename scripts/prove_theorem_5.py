@@ -363,62 +363,153 @@ def interp_loglog_envelope(logM: float, poly: List[Tuple[float, float]]) -> floa
 
 
 def compute_open_window_areas() -> Dict[str, object]:
-    """Integrate the open viable window area in dex^2 = d(log10 M_N) * d(log10 U_e^2)
-    over M_N in [0.1, 100] GeV (pure-e benchmark for direct comparison with SHiP/FCC-ee/EWPO).
+    """Compute ILLUSTRATIVE single-channel-e-projected viable window envelope estimates in
+    log10(M_N/GeV)-log10(U_tot^2) using:
+      1. Exact oscillation-compatible n=2 Casas-Ibarra flavor vectors (NuFIT 6.0 IC24 with SK),
+         NOT unphysical pure-e (1, 0, 0)!
+      2. Mass-appropriate limits:
+           - BBN tau_{N_I} <= 0.02 s (Boyarsky+ 2008.00749v2) applied to EACH state N_1, N_2
+             (U_I^2 = U^2_tot/2 => U^2_tot >= 2 * U^2_{1-state,Maj} = U^2_{Dirac}) strictly on
+             M_N >= 0.140 GeV (> m_pi = 0.13957 GeV, NOT below m_pi!).
+           - Upper window restricted to M_N in [0.15, 80.0] GeV (below m_W, where on-shell
+             search envelopes apply; Blennow+ 2306.01040v1 EFT non-unitarity bounds apply ONLY
+             for M_N >> m_Z, NOT at GeV scale!). Also reported on [0.15, 100.0] GeV with EFT
+             non-unitarity wall (2N-SS Table 4) switched on strictly at M_N >= M_Z only!
+           - Conservative projection of U_e^2 upper bounds onto U_tot^2 via U_tot^2 < U_{e,lim}^2 / f_e
+             (ignores additional mu/tau experimental sensitivity, so strictly conservative upper envelope;
+             polygon vertices outside printed abstract/table scalars remain figure_envelope_conservative!).
+           - Separate sensitivity WITH and WITHOUT ATLAS 2025 same-sign prompt W (LNV) search,
+             since quasi-Dirac pairs with Delta M << Gamma_N suppress LNV!
+    Withdraws the prior pure-e [0.1, 100] GeV area (12.4327 -> 9.5544 -> 2.4763 dex^2) and
+    unqualified 23.15% / 80.08% closure headlines.
     """
+    from prove_theorem_1 import flavor_ratios_n2_closed
+
+    def _n2_vec(ordering: str, eta: mp.mpf) -> Tuple[mp.mpf, mp.mpf, mp.mpf]:
+        p = C.NUFIT_60_WITH_SK[ordering]
+        return flavor_ratios_n2_closed(
+            ordering, mp.mpf(p["s12_bf"]), mp.mpf(p["s13_bf"]), mp.mpf(p["s23_bf"]),
+            mp.mpf(p["dcp_deg_bf"]) * mp.pi / 180, eta, mp.mpf(40),
+            mp.mpf(p["dm21_bf"]), mp.mpf(p["dm3l_bf"]),
+        )
+
     m1_n, m2_n, m3_n = masses_n2_mp("NO", mp.mpf(C.NUFIT_60_WITH_SK["NO"]["dm21_bf"]), mp.mpf(C.NUFIT_60_WITH_SK["NO"]["dm3l_bf"]))
     m1_i, m2_i, m3_i = masses_n2_mp("IO", mp.mpf(C.NUFIT_60_WITH_SK["IO"]["dm21_bf"]), mp.mpf(C.NUFIT_60_WITH_SK["IO"]["dm3l_bf"]))
     msum_NO = float((m1_n + m2_n + m3_n) * mp.mpf("1e-9"))
     msum_IO = float((m1_i + m2_i + m3_i) * mp.mpf("1e-9"))
+    mz_f = float(mp.mpf(C.M_Z_GEV))
 
-    grid_logM = np.linspace(-1.0, 2.0, 121)  # 0.1 GeV to 100 GeV, step 0.025 dex
+    # Three exact oscillation-compatible n=2 flavor benchmarks (NuFIT 6.0 IC24 with SK):
+    # - NO_bf_eta0: representative NO (f_e ~ 0.094, mu/tau rich)
+    # - IO_bf_etapi2: e-rich IO (f_e ~ 0.933)
+    # - IO_bf_eta0: e-poor IO (f_e ~ 0.044)
+    benchmarks = {
+        "NO_bf_eta0": ("NO", msum_NO, _n2_vec("NO", mp.mpf(0)), 2 * EWPO_NON_UNITARITY_2N_SS_95CL["NO"]["Tr_eta_max"]),
+        "IO_bf_etapi2": ("IO", msum_IO, _n2_vec("IO", mp.pi / 2), 2 * EWPO_NON_UNITARITY_2N_SS_95CL["IO"]["Tr_eta_max"]),
+        "IO_bf_eta0": ("IO", msum_IO, _n2_vec("IO", mp.mpf(0)), 2 * EWPO_NON_UNITARITY_2N_SS_95CL["IO"]["Tr_eta_max"]),
+    }
+
+    # Mass grid strictly above m_pi = 0.13957 GeV and below m_W = 80.3625 GeV: [0.15, 80.0] GeV
+    grid_logM = np.linspace(math.log10(0.15), math.log10(80.0), 110)
     dlogM = float(grid_logM[1] - grid_logM[0])
-    pure_e = (mp.mpf(1), mp.mpf(0), mp.mpf(0))
 
-    table_pts = []
-    area_cur_NO = 0.0
-    area_cur_IO = 0.0
-    area_post_ship_NO = 0.0
-    area_post_both_NO = 0.0
-    for lm in grid_logM:
-        M = 10.0 ** float(lm)
-        # Lower bounds
-        u_bbn, _ = solve_bbn_floor(mp.mpf(str(M)), pure_e, mp.mpf("0.02"), majorana=True)
-        lo_bbn = math.log10(float(u_bbn))
-        lo_NO = max(lo_bbn, math.log10(msum_NO / M))
-        lo_IO = max(lo_bbn, math.log10(msum_IO / M))
-        # Current upper bound (min of EWPO and all active experimental envelopes)
-        hi_cur = math.log10(EWPO_NON_UNITARITY_UE2_95CL)
-        for b in EXPERIMENTAL_UPPER_BOUNDS_UE2:
-            v = interp_loglog_envelope(float(lm), b["points"])
-            hi_cur = min(hi_cur, v)
-        hi_ship = min(hi_cur, interp_loglog_envelope(float(lm), FUTURE_REACH_UE2[0]["points"]))
-        hi_both = min(hi_ship, interp_loglog_envelope(float(lm), FUTURE_REACH_UE2[1]["points"]))
-        area_cur_NO += max(0.0, hi_cur - lo_NO) * dlogM
-        area_cur_IO += max(0.0, hi_cur - lo_IO) * dlogM
-        area_post_ship_NO += max(0.0, hi_ship - lo_NO) * dlogM
-        area_post_both_NO += max(0.0, hi_both - lo_NO) * dlogM
-        if abs((lm * 4.0) - round(lm * 4.0)) < 1e-6:  # save every 0.25 dex
-            table_pts.append({
-                "M_N_GeV": round(M, 6),
-                "log10_U2_floor_NO": round(lo_NO, 4),
-                "log10_U2_floor_IO": round(lo_IO, 4),
-                "log10_U2_BBN_0p02s": round(lo_bbn, 4),
-                "log10_U2_upper_current": round(hi_cur, 4),
-                "log10_U2_upper_post_SHiP": round(hi_ship, 4),
-                "log10_U2_upper_post_SHiP_FCCee": round(hi_both, 4),
-            })
+    results_by_bm: Dict[str, object] = {}
+    for bkey, (ordering, msum, f_vec, ewpo_tr_max) in benchmarks.items():
+        fe = float(f_vec[0])
+        assert fe > 0
+        shift_log_fe = -math.log10(fe)  # U_tot^2 < U_{e,lim}^2 / f_e
+        area_cur_lnv = 0.0
+        area_cur_lnc = 0.0
+        area_ship_lnc = 0.0
+        area_both_lnc = 0.0
+        area_ship_lnv = 0.0
+        area_both_lnv = 0.0
+        sample_pts = []
+        for idx, lm in enumerate(grid_logM):
+            M = 10.0 ** float(lm)
+            # Lower floor: per-state tau_{N_I} <= 0.02 s (n_degenerate_states=2 => factor 2!)
+            u_bbn_pair, _ = solve_bbn_floor(mp.mpf(str(M)), f_vec, mp.mpf("0.02"), majorana=True, n_degenerate_states=2)
+            lo_bbn = math.log10(float(u_bbn_pair))
+            lo_ss = math.log10(msum / M)
+            lo_tot = max(lo_bbn, lo_ss)
+            # Upper bound on log10(U_tot^2) from unitarity (0.0) and U_e^2-only envelopes shifted by -log10(f_e)
+            # Note: EFT non-unitarity wall is NOT applied below M_Z!
+            hi_lnc = 0.0
+            hi_lnv = 0.0
+            for b in EXPERIMENTAL_UPPER_BOUNDS_UE2:
+                v = interp_loglog_envelope(float(lm), b["points"])
+                if math.isfinite(v):
+                    v_tot = min(0.0, v + shift_log_fe)
+                    hi_lnv = min(hi_lnv, v_tot)
+                    if b["name"] != "ATLAS_2025_prompt_W":
+                        hi_lnc = min(hi_lnc, v_tot)
+            # Future reach (conservative single-channel-e projection; note SHiP/FCC-ee curves are Majorana single-flavor figure envelopes)
+            v_ship = interp_loglog_envelope(float(lm), FUTURE_REACH_UE2[0]["points"])
+            v_fcc = interp_loglog_envelope(float(lm), FUTURE_REACH_UE2[1]["points"])
+            hi_ship_lnv = min(hi_lnv, v_ship + shift_log_fe) if math.isfinite(v_ship) else hi_lnv
+            hi_both_lnv = min(hi_ship_lnv, v_fcc + shift_log_fe) if math.isfinite(v_fcc) else hi_ship_lnv
+            hi_ship_lnc = min(hi_lnc, v_ship + shift_log_fe) if math.isfinite(v_ship) else hi_lnc
+            hi_both_lnc = min(hi_ship_lnc, v_fcc + shift_log_fe) if math.isfinite(v_fcc) else hi_ship_lnc
+            # Note: on [M_Z, 100] we also check separate table below; here M <= 80 < M_Z always.
+            assert M < mz_f
+            area_cur_lnv += max(0.0, hi_lnv - lo_tot) * dlogM
+            area_cur_lnc += max(0.0, hi_lnc - lo_tot) * dlogM
+            area_ship_lnv += max(0.0, hi_ship_lnv - lo_tot) * dlogM
+            area_both_lnv += max(0.0, hi_both_lnv - lo_tot) * dlogM
+            area_ship_lnc += max(0.0, hi_ship_lnc - lo_tot) * dlogM
+            area_both_lnc += max(0.0, hi_both_lnc - lo_tot) * dlogM
+            if idx % 10 == 0 or idx == len(grid_logM) - 1:
+                sample_pts.append({
+                    "M_N_GeV": round(M, 4),
+                    "log10_U2_tot_floor": round(lo_tot, 4),
+                    "log10_U2_tot_seesaw": round(lo_ss, 4),
+                    "log10_U2_tot_BBN_pair_0p02s": round(lo_bbn, 4),
+                    "log10_U2_tot_upper_cur_LNV": round(hi_lnv, 4),
+                    "log10_U2_tot_upper_cur_LNC": round(hi_lnc, 4),
+                    "log10_U2_tot_upper_post_SHiP_LNC": round(hi_ship_lnc, 4),
+                    "log10_U2_tot_upper_post_SHiP_FCCee_LNC": round(hi_both_lnc, 4),
+                })
+        # Check FCC-ee closest gap to seesaw floor on M_N in [10, 50] GeV (e-only projection)
+        min_gap_fcc = min(
+            (min(0.0, interp_loglog_envelope(float(lm), FUTURE_REACH_UE2[1]["points"]) + shift_log_fe) - math.log10(msum / (10.0**float(lm))))
+            for lm in grid_logM if 10.0 <= 10.0**float(lm) <= 50.0
+        )
+        results_by_bm[bkey] = {
+            "ordering": ordering,
+            "f_e_mu_tau": [round(float(x), 6) for x in f_vec],
+            "ewpo_2NSS_Tr_U2_max_above_MZ": ewpo_tr_max,
+            "LNV_ATLAS_included": {
+                "area_open_current_dex2": round(area_cur_lnv, 4),
+                "area_open_post_SHiP_dex2": round(area_ship_lnv, 4),
+                "area_open_post_SHiP_FCCee_dex2": round(area_both_lnv, 4),
+                "fraction_closed_SHiP": round(1.0 - area_ship_lnv / max(area_cur_lnv, 1e-12), 4),
+                "fraction_closed_SHiP_FCCee": round(1.0 - area_both_lnv / max(area_cur_lnv, 1e-12), 4),
+            },
+            "LNC_only_quasi_Dirac_no_ATLAS_LNV": {
+                "area_open_current_dex2": round(area_cur_lnc, 4),
+                "area_open_post_SHiP_dex2": round(area_ship_lnc, 4),
+                "area_open_post_SHiP_FCCee_dex2": round(area_both_lnc, 4),
+                "fraction_closed_SHiP": round(1.0 - area_ship_lnc / max(area_cur_lnc, 1e-12), 4),
+                "fraction_closed_SHiP_FCCee": round(1.0 - area_both_lnc / max(area_cur_lnc, 1e-12), 4),
+            },
+            "min_log10_gap_FCCee_e_proj_to_seesaw_floor_10_50GeV_dex": round(min_gap_fcc, 4),
+            "sample_grid": sample_pts,
+        }
 
     return {
-        "mass_range_GeV": [0.1, 100.0],
-        "dlogM_step": dlogM,
-        "area_open_current_NO_dex2": round(area_cur_NO, 4),
-        "area_open_current_IO_dex2": round(area_cur_IO, 4),
-        "area_open_post_SHiP_NO_dex2": round(area_post_ship_NO, 4),
-        "area_open_post_SHiP_FCCee_NO_dex2": round(area_post_both_NO, 4),
-        "fraction_closed_by_SHiP_NO": round(1.0 - area_post_ship_NO / max(area_cur_NO, 1e-12), 4),
-        "fraction_closed_by_SHiP_plus_FCCee_NO": round(1.0 - area_post_both_NO / max(area_cur_NO, 1e-12), 4),
-        "summary_grid": table_pts,
+        "mass_range_GeV": [0.15, 80.0],
+        "dlogM_step": round(dlogM, 6),
+        "status": "illustrative_conservative_e_channel_projection_not_full_multiflavor_reach",
+        "withdrawn_prior_claim": (
+            "Prior pure-e (1,0,0) [0.1, 100] GeV window (12.4327 -> 9.5544 -> 2.4763 dex^2; 23.15% / 80.08% closed) "
+            "is withdrawn because pure-e is incompatible with n=2 oscillations, 0.02 s BBN applied below m_pi and to a single "
+            "state missing factor 2, and EFT non-unitarity bounds were applied below M_Z."
+        ),
+        "provenance_warning": (
+            "Curves tagged figure_envelope_conservative are illustrative envelopes of single-flavor-e Majorana plots "
+            "(not digitized multi-flavor contours); mu/tau channels strengthen actual SHiP/FCC-ee reach for mu-rich NO benchmarks."
+        ),
+        "benchmarks": results_by_bm,
     }
 
 
@@ -479,14 +570,17 @@ def main() -> None:
             {"name": b["name"], "source": b["source"], "provenance": b["provenance"], "n_pts": len(b["points"])}
             for b in FUTURE_REACH_UE2
         ],
-        "open_window_analysis_pure_e": window,
+        "open_window_analysis_osc_compatible": window,
     }
     (ROOT / "data" / "results_t5.json").write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
     print("T5 PASS: wrote data/results_t5.json")
-    print("  Open window area (NO, pure e, 0.1-100 GeV):",
-          window["area_open_current_NO_dex2"], "dex^2 ->",
-          "post-SHiP:", window["area_open_post_SHiP_NO_dex2"],
-          "post-SHiP+FCC-ee:", window["area_open_post_SHiP_FCCee_NO_dex2"])
+    for bk, bv in window["benchmarks"].items():
+        lnv = bv["LNV_ATLAS_included"]
+        lnc = bv["LNC_only_quasi_Dirac_no_ATLAS_LNV"]
+        print(f"  Window {bk} (f={bv['f_e_mu_tau']}, 0.15-80 GeV): "
+              f"LNC {lnc['area_open_current_dex2']}->{lnc['area_open_post_SHiP_dex2']}->{lnc['area_open_post_SHiP_FCCee_dex2']} dex^2; "
+              f"LNV {lnv['area_open_current_dex2']}->{lnv['area_open_post_SHiP_dex2']}->{lnv['area_open_post_SHiP_FCCee_dex2']} dex^2; "
+              f"min_gap_FCCee={bv['min_log10_gap_FCCee_e_proj_to_seesaw_floor_10_50GeV_dex']} dex")
     print("  ARS Y_B benchmarks:", [(r["U2_tot"], round(r["washout_parameter_at_TEW"], 3), f"{r['Y_B_final']:.3e}") for r in ars_runs])
 
 

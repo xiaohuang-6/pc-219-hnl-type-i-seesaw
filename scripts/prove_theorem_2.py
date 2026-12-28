@@ -315,7 +315,7 @@ def symbolic_blbar_and_1loop() -> Dict[str, object]:
         "loop_kernel_limit_x_to_0": 0,
         "M_I2_times_lnx_over_xm1_equals_MB2_times_xlnx_over_xm1": True,
         "prefactor_identity": "g^2/(64*pi^2*M_W^2) == 1/(16*pi^2*v^2)",
-        "factor_note_verify_against_hep_ph_0207229": "Verify overall sign and 1/(16*pi^2*v^2) vs 1/(32*pi^2*v^2) directly in extracted hep-ph/0207229 PDF.",
+        "hep_ph_0207229_verified": "Confirmed against hep-ph/0207229v2 Eqs. (48)-(49): single-Higgs SM prefactor +1/(16*pi^2*v^2) with 3*F(M_I,M_Z) + F(M_I,M_H).",
     }
 
 
@@ -424,12 +424,24 @@ def takagi_check_full_matrix(nufit_set: dict, ordering: str, MN_gev: mp.mpf,
     }
 
 
-def naturalness_scan(nufit_set: dict, ordering: str) -> List[Dict[str, str]]:
-    """Evaluate exact 1-loop naturalness ratio and max allowed Delta M / M_N
-    (requiring ||delta m_nu^{1L}|| <= m_atm = 0.05 eV) across M_N and U^2.
-    For a quasi-Dirac pair (M1 = M_N - dM/2, M2 = M_N + dM/2) with mixing theta,
-      delta m_nu^{1L} = [1/(16 pi^2 v^2)] * U_a^2 * dM * [d/dM (M * (3 F(M, MZ) + F(M, MH)))]
-    (when unaligned / no cancellation with tree-level)!
+def naturalness_scan(nufit_set: dict, ordering: str) -> Dict[str, object]:
+    """Rederive 1-loop radiative-stability benchmarks using BOTH mass-dependent
+    mixing columns (y_I = sqrt(M_I) * Theta_I) AND the exact n=2 seesaw relation
+      y_1 y_1^T + y_2 y_2^T = -m_nu^{tree}.
+    Substituting y_2 y_2^T = -m_nu^{tree} - y_1 y_1^T into delta m_nu^{1L} gives:
+      delta m_nu^{1L} = -h(M_2) m_nu^{tree} + [h(M_1) - h(M_2)] y_1 y_1^T,
+    where h(M) = [1 / (16 pi^2 v^2)] * [3 F(M, M_Z) + F(M, M_H)].
+    Since U^2 = ||y_1||^2/M_1 + ||y_2||^2/M_2 and ||y_1||^2 - ||y_2||^2 = O(m_nu),
+    for U^2 >> U_seesaw^2 we have ||y_1||^2 = [M_1 M_2 / (M_1 + M_2)] * U^2 + O(m_nu),
+    and exactly ||y_1 y_1^T||_F = ||y_1||^2 (rank-1 complex symmetric matrix).
+    Thus the splitting-driven 1-loop contribution satisfies:
+      ||delta m_nu^{1L,split}||_F = [M_1 M_2 / (M_1 + M_2)] * |h(M_2) - h(M_1)| * U^2
+    (and in the quasi-Dirac limit M_{1,2} = M_N -/+ dM/2, dM << M_N:
+      ||delta m_nu^{1L,split}||_F = (U^2 / 2) * (|dM| / M_N) * [M_N^2 h'(M_N)]).
+    Note: these are no-fine-tuning benchmarks requiring ||delta m_nu^{1L,split}||_F <= 0.05 eV
+    (NOT an unconditional strict ceiling, since cancellation against m_nu^{tree} can tune
+    m_nu^{phys} = m_nu^{tree} + delta m_nu^{1L} small, and hierarchical M_2 >> M_1 with small
+    Im(omega) has ||y_1||^2 ~ m_nu independent of U^2).
     """
     v = mp.mpf(C.V_EW_GEV)
     mz = mp.mpf(C.M_Z_GEV)
@@ -437,34 +449,123 @@ def naturalness_scan(nufit_set: dict, ordering: str) -> List[Dict[str, str]]:
     m_atm = mp.mpf("0.05e-9")  # 0.05 eV in GeV
     pref = mp.mpf(1) / (16 * mp.pi**2 * v**2)
 
-    def g_tot(M: mp.mpf) -> mp.mpf:
-        return M * (3 * loop_func_gl_mp(M, mz) + loop_func_gl_mp(M, mh))
+    def h_gl(M: mp.mpf) -> mp.mpf:
+        return pref * (3 * loop_func_gl_mp(M, mz) + loop_func_gl_mp(M, mh))
+
+    def dh_dM(M: mp.mpf) -> mp.mpf:
+        return mp.diff(h_gl, M)
+
+    def split_coeff_finite(M1: mp.mpf, M2: mp.mpf) -> mp.mpf:
+        # Coefficient multiplying U^2 in ||delta m_nu^{1L,split}||_F [GeV]
+        return (M1 * M2 / (M1 + M2)) * abs(h_gl(M2) - h_gl(M1))
 
     rows = []
+    p = nufit_set[ordering]
+    m1, m2, m3 = masses_n2_mp(ordering, mp.mpf(p["dm21_bf"]), mp.mpf(p["dm3l_bf"]))
+    m_sum_gev = (m1 + m2 + m3) * mp.mpf("1e-9")
     for logM in ["-1", "0", "0.5", "1", "1.5", "2", "2.5", "3", "3.5", "4"]:
         MN = mp.mpf(10) ** mp.mpf(logM)
-        g_val = g_tot(MN)
-        dg_dM = mp.diff(g_tot, MN)
-        # Degenerate-pair universal fractional 1-loop shift: (1/(16 pi^2 v^2)) * (3 F(M,MZ) + F(M,MH))
-        frac_shift_deg = pref * (3 * loop_func_gl_mp(MN, mz) + loop_func_gl_mp(MN, mh))
-        # Naive naturalness bound on U^2 for Delta M ~ O(M) (no symmetry protection: dM/M = 1)
-        U2_nat_generic = m_atm / (pref * g_val)
-        # Required Delta M / M_N for naturalness at benchmark U^2 = 1e-6 (and 1e-8)
-        dM_rel_at_1e6 = m_atm / (pref * mp.mpf("1e-6") * MN * abs(dg_dM))
-        dM_rel_at_1e8 = m_atm / (pref * mp.mpf("1e-8") * MN * abs(dg_dM))
-        # Exact tree-level seesaw floor U2_floor
-        p = nufit_set[ordering]
-        m1, m2, m3 = masses_n2_mp(ordering, mp.mpf(p["dm21_bf"]), mp.mpf(p["dm3l_bf"]))
-        U2_floor = (m1 + m2 + m3) * mp.mpf("1e-9") / MN
+        h_val = h_gl(MN)
+        hp_val = dh_dM(MN)
+        M2_hp = MN**2 * abs(hp_val)
+        # Exact quasi-Dirac splitting coefficient multiplying U^2 * (|dM|/M_N): (1/2) * M_N^2 * h'(M_N)
+        qd_coef_GeV = mp.mpf("0.5") * M2_hp
+        # Exact seesaw-consistent max |dM|/M_N for ||dm_1L,split||_F <= 0.05 eV (linearized quasi-Dirac)
+        dM_rel_qd_1e6 = m_atm / (qd_coef_GeV * mp.mpf("1e-6"))
+        dM_rel_qd_1e8 = m_atm / (qd_coef_GeV * mp.mpf("1e-8"))
+        # Exact finite-splitting no-fine-tuning benchmark at two explicit O(1)-splitting mass pairs:
+        #   (a) M_1 = M_N/2, M_2 = 3*M_N/2 (Delta M = M_N, symmetric around M_N)
+        #   (b) M_1 = M_N, M_2 = 2*M_N (Delta M = M_N = M_1)
+        c_sym_dM_eq_M = split_coeff_finite(MN / 2, 3 * MN / 2)
+        c_asym_M2_2M1 = split_coeff_finite(MN, 2 * MN)
+        U2_bench_sym = m_atm / c_sym_dM_eq_M
+        U2_bench_M2_2M1 = m_atm / c_asym_M2_2M1
+        U2_floor = m_sum_gev / MN
         rows.append({
             "M_N_GeV": mp.nstr(MN, 6),
-            "frac_1loop_shift_when_M1_eq_M2": mp.nstr(frac_shift_deg, 10),
+            "frac_1loop_shift_when_M1_eq_M2": mp.nstr(h_val, 10),
+            "M_N_sq_h_prime_dimless": mp.nstr(M2_hp, 10),
             "U2_seesaw_floor": mp.nstr(U2_floor, 10),
-            "U2_naturalness_ceiling_dM_eq_M": mp.nstr(U2_nat_generic, 10),
-            "max_dM_over_M_at_U2_1e_6": mp.nstr(min(mp.mpf(1), dM_rel_at_1e6), 8),
-            "max_dM_over_M_at_U2_1e_8": mp.nstr(min(mp.mpf(1), dM_rel_at_1e8), 8),
+            "U2_nat_benchmark_M1_0p5MN_M2_1p5MN": mp.nstr(U2_bench_sym, 10),
+            "U2_nat_benchmark_M1_MN_M2_2MN": mp.nstr(U2_bench_M2_2M1, 10),
+            "max_dM_over_M_QD_at_U2_1e_6": mp.nstr(min(mp.mpf(1), dM_rel_qd_1e6), 8),
+            "max_dM_over_M_QD_at_U2_1e_8": mp.nstr(min(mp.mpf(1), dM_rel_qd_1e8), 8),
         })
-    return rows
+    return {
+        "formula_exact": "delta_m_nu_1L = -h(M2)*m_nu_tree + (h(M1)-h(M2))*y1*y1^T, with y_I = sqrt(M_I)*Theta_I",
+        "formula_QD_split_norm": "||delta_m_nu_1L_split||_F = (U^2/2) * (|dM|/M_N) * [M_N^2 * h'(M_N)] + O((dM/M_N)^2)",
+        "caveat": (
+            "No-fine-tuning benchmark (||delta_m_nu_1L_split||_F <= 0.05 eV), NOT an unconditional "
+            "strict ceiling; withdraws the prior single-column formula U^2 * M_N * d[M*h(M)]/dM "
+            "which omitted both the factor 1/2 and the mass-dependent mixing cancellation from y_1 y_1^T + y_2 y_2^T = -m_nu_tree."
+        ),
+        "rows": rows,
+    }
+
+
+def verify_exact_seesaw_1loop_identity(nufit_set: dict, ordering: str) -> Dict[str, str]:
+    """Verify exact identity delta_m_nu_1L = -h(M2)*m_tree + (h(M1)-h(M2))*y1*y1^T
+    AND verify the quasi-Dirac splitting norm formula against full 80-dps Casas-Ibarra!
+    """
+    v = mp.mpf(C.V_EW_GEV)
+    mz = mp.mpf(C.M_Z_GEV)
+    mh = mp.mpf(C.M_H_GEV)
+    pref = mp.mpf(1) / (16 * mp.pi**2 * v**2)
+
+    def h_gl(M: mp.mpf) -> mp.mpf:
+        return pref * (3 * loop_func_gl_mp(M, mz) + loop_func_gl_mp(M, mh))
+
+    p = nufit_set[ordering]
+    s12, s13, s23 = mp.mpf(p["s12_bf"]), mp.mpf(p["s13_bf"]), mp.mpf(p["s23_bf"])
+    dcp = mp.mpf(p["dcp_deg_bf"]) * mp.pi / 180
+    m1, m2, m3 = masses_n2_mp(ordering, mp.mpf(p["dm21_bf"]), mp.mpf(p["dm3l_bf"]))
+    U = pmns_matrix_mp(s12, s13, s23, dcp)
+    m_hat = mp.diag([m1 * mp.mpf("1e-9"), m2 * mp.mpf("1e-9"), m3 * mp.mpf("1e-9")])
+
+    # Test at M_N = 100 GeV, dM/M = 1e-4, Im(omega) = 7 (large U^2)
+    MN = mp.mpf("100.0")
+    dM_rel = mp.mpf("1e-4")
+    M1 = MN * (1 - dM_rel / 2)
+    M2 = MN * (1 + dM_rel / 2)
+    omega = mp.mpc(mp.mpf("0.37"), mp.mpf("7.0"))
+    R = (mp.matrix([[0, 0], [mp.cos(omega), mp.sin(omega)], [-mp.sin(omega), mp.cos(omega)]])
+         if ordering == "NO" else
+         mp.matrix([[mp.cos(omega), mp.sin(omega)], [-mp.sin(omega), mp.cos(omega)], [0, 0]]))
+    mD = 1j * U * mp.diag([mp.sqrt(m_hat[i, i]) for i in range(3)]) * R * mp.diag([mp.sqrt(M1), mp.sqrt(M2)])
+    Theta = mD * mp.diag([1 / M1, 1 / M2])
+    m_tree = -mD * mp.diag([1 / M1, 1 / M2]) * mD.T
+    dm_direct = delta_m_nu_1loop_mp(Theta, [M1, M2], prefactor_denom=16)
+
+    y1 = mp.matrix([mp.sqrt(M1) * Theta[a, 0] for a in range(3)])
+    dm_rewrite = -h_gl(M2) * m_tree + (h_gl(M1) - h_gl(M2)) * (y1 * y1.T)
+    max_diff = max(abs(dm_direct[a, b] - dm_rewrite[a, b]) for a in range(3) for b in range(3))
+    norm_direct = mp.sqrt(sum(abs(dm_direct[a, b])**2 for a in range(3) for b in range(3)))
+    rel_rewrite = max_diff / norm_direct
+    assert rel_rewrite < mp.mpf("1e-65"), f"T2 rewrite failed: {rel_rewrite}"
+
+    # Verify quasi-Dirac splitting norm formula: ||dm_1L + h(M2)*m_tree||_F vs (U^2/2)*(dM/M)*M^2*h'(M)
+    U2 = sum(abs(Theta[a, I])**2 for a in range(3) for I in range(2))
+    dm_split = dm_direct + h_gl(M2) * m_tree
+    norm_split = mp.sqrt(sum(abs(dm_split[a, b])**2 for a in range(3) for b in range(3)))
+    pred_split = (U2 / 2) * dM_rel * (MN**2 * abs(mp.diff(h_gl, MN)))
+    rel_qd = abs(norm_split - pred_split) / norm_split
+    assert rel_qd < mp.mpf("1e-5"), f"T2 QD split mismatch: {rel_qd}"
+
+    # Verify that naive single-column formula (U2 * MN * d/dM[M*h(M)] * dM_rel) fails badly!
+    def g_tot(M: mp.mpf) -> mp.mpf:
+        return M * (3 * loop_func_gl_mp(M, mz) + loop_func_gl_mp(M, mh))
+    old_naive = pref * U2 * MN * abs(mp.diff(g_tot, MN)) * dM_rel
+    old_ratio = old_naive / norm_split
+    return {
+        "MN_GeV": "100.0",
+        "dM_over_M": "1e-4",
+        "U2_total": mp.nstr(U2, 10),
+        "exact_rewrite_rel_err": mp.nstr(rel_rewrite, 6),
+        "frob_dm_split_eV": mp.nstr(norm_split * mp.mpf("1e9"), 10),
+        "qd_formula_pred_eV": mp.nstr(pred_split * mp.mpf("1e9"), 10),
+        "qd_formula_rel_err": mp.nstr(rel_qd, 6),
+        "withdrawn_naive_over_exact_ratio": mp.nstr(old_ratio, 6),
+    }
 
 
 def main() -> None:
@@ -491,12 +592,15 @@ def main() -> None:
     # Verify M_I = 1000 GeV, dM/M = 1e-2 gives ratio >> 1 (1-loop overtakes tree!)
     assert mp.mpf(checks[2]["ratio_1loop_over_tree"]) > 1
 
+    exact_id_chk = verify_exact_seesaw_1loop_identity(C.NUFIT_60_WITH_SK, "NO")
+
     out = {
         "theorem": "T2_blbar_radiative_stability_and_1loop_grimus_lavoura",
         "precision_dps": 80,
         "symbolic_proofs": sym,
         "degenerate_M10_universal_frac_shift": mp.nstr(expected_frac_10, 12),
         "degenerate_proportionality_rel_err": mp.nstr(rel_deg_err, 6),
+        "exact_seesaw_1loop_identity_check": exact_id_chk,
         "full_5x5_and_1loop_benchmarks": checks,
         "naturalness_scan_NO": naturalness_scan(C.NUFIT_60_WITH_SK, "NO"),
         "naturalness_scan_IO": naturalness_scan(C.NUFIT_60_WITH_SK, "IO"),

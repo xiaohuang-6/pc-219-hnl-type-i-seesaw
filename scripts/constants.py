@@ -11,7 +11,9 @@ from mpmath import mp
 GF_GEV2 = "1.1663787e-5"       # G_F [GeV^-2], PDG exact recommended
 V_EW_GEV = "246.2196508"       # v = (sqrt(2) G_F)^(-1/2) [GeV], derived
 M_W_GEV = "80.3625"            # M_W [GeV], PDG 2026 (80.3625 +/- 0.0077 GeV)
+GAMMA_W_GEV = "2.14"           # Gamma_W [GeV], PDG 2026 (2.14 +/- 0.05 GeV)
 M_Z_GEV = "91.1879"            # M_Z [GeV], PDG 2026 (91.1879 +/- 0.0020 GeV)
+GAMMA_Z_GEV = "2.4955"         # Gamma_Z [GeV], PDG 2026 (2.4955 +/- 0.0023 GeV)
 M_H_GEV = "125.13"             # M_H [GeV], PDG 2026 (125.13 +/- 0.11 GeV)
 SIN2_THETA_W = "0.23129"       # sin^2(theta_W) MS-bar at M_Z, PDG 2024/2026
 ALPHA_S_MZ = "0.1180"          # alpha_s(M_Z), PDG 2024/2026

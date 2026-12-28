@@ -121,17 +121,59 @@ def run_negative_and_math_tests(t1: dict, t2: dict, t3: dict, t4: dict, t5: dict
     )
     record("T01_simplex_sum_rule", max_s < mp.mpf("1e-8"), f"max|sum(f)-1|={mp.nstr(max_s, 4)}")
 
-    # 2. Certified enclosure ordering lo <= witness <= hi across ALL bounds in T1
+    # 2. Certified outward-rounded Arb enclosure & independent witness validation across ALL bounds in T1
+    import flint
+    from flint import arb
+    flint.ctx.dps = 80
+    from prove_theorem_1 import eval_f_extrema_arb, _make_init_box_arb, _arb_bounds_fraction
+    from fractions import Fraction
+    nufit_map = {
+        "NO_with_SK": (C.NUFIT_60_WITH_SK, "NO"),
+        "IO_with_SK": (C.NUFIT_60_WITH_SK, "IO"),
+        "NO_no_SK": (C.NUFIT_60_NO_SK, "NO"),
+        "IO_no_SK": (C.NUFIT_60_NO_SK, "IO"),
+        "NO_v61_with_SK": (C.NUFIT_61_WITH_SK, "NO"),
+        "IO_v61_with_SK": (C.NUFIT_61_WITH_SK, "IO"),
+    }
     bad_enc = 0
     for k, blk in t1["certified_flavor_triangle_bounds"].items():
+        nf_set, ord_k = nufit_map[k]
+        pk = nf_set[ord_k]
+        reg_boxes = {
+            "best_fit": _make_init_box_arb(ord_k, (pk["s12_bf"], pk["s12_bf"]), (pk["s13_bf"], pk["s13_bf"]),
+                                           (pk["s23_bf"], pk["s23_bf"]), (pk["dcp_deg_bf"], pk["dcp_deg_bf"]),
+                                           (pk["dm21_bf"], pk["dm21_bf"]), (pk["dm3l_bf"], pk["dm3l_bf"])),
+            "three_sigma_with_dcp": _make_init_box_arb(ord_k, pk["s12_3s"], pk["s13_3s"], pk["s23_3s"],
+                                                       pk["dcp_deg_3s"], pk["dm21_3s"], pk["dm3l_3s"]),
+            "three_sigma_free_dcp": _make_init_box_arb(ord_k, pk["s12_3s"], pk["s13_3s"], pk["s23_3s"],
+                                                       None, pk["dm21_3s"], pk["dm3l_3s"]),
+        }
         for reg in ("best_fit", "three_sigma_with_dcp", "three_sigma_free_dcp"):
-            for fl in ("f_e", "f_mu", "f_tau"):
+            box_iv = reg_boxes[reg]
+            for fl_idx, fl in enumerate(("f_e", "f_mu", "f_tau")):
                 for mm in ("min", "max"):
                     e = blk[reg][fl][mm]
-                    lo, hi, w = mp.mpf(e["enclosure"][0]), mp.mpf(e["enclosure"][1]), mp.mpf(e["witness_value"])
-                    if not (lo <= w + mp.mpf("1e-11") and w <= hi + mp.mpf("1e-11") and lo <= hi):
+                    lo_f, hi_f = Fraction(e["enclosure"][0]), Fraction(e["enclosure"][1])
+                    if not (lo_f <= hi_f):
                         bad_enc += 1
-    record("T02_arb_enclosure_contains_witness", bad_enc == 0, f"bad_enclosures={bad_enc}")
+                        continue
+                    wp = e["witness_params"]
+                    w_strs = [wp["s12"], wp["s13"], wp["s23"], wp["cos_dcp"], wp["r_sqrt_ma_over_mb"]]
+                    # Verify EXACT rational witness coordinates lie inside the initial outward-rounded box
+                    for d in range(5):
+                        p_exact = Fraction(w_strs[d])
+                        bl, _ = _arb_bounds_fraction(box_iv[d][0])
+                        _, bh = _arb_bounds_fraction(box_iv[d][1])
+                        if not (bl <= p_exact <= bh):
+                            bad_enc += 1
+                    # Re-evaluate f at witness in 80-dps Arb and check exact containment in [lo_f, hi_f]
+                    w_coords = [arb(s) for s in w_strs]
+                    wl, wh = eval_f_extrema_arb(ord_k, fl_idx, mm, w_coords)
+                    wl_f, _ = _arb_bounds_fraction(wl)
+                    _, wh_f = _arb_bounds_fraction(wh)
+                    if not (lo_f <= wh_f and wl_f <= hi_f):
+                        bad_enc += 1
+    record("T02_arb_enclosure_and_witness_validated", bad_enc == 0, f"bad_enclosures={bad_enc}")
 
     # 3. Seesaw floor strictness: witness U2 at Im(omega)=6.5 strictly exceeds floor
     u_wit = mp.mpf(t1["n2_ci_checks"]["NO_with_SK"]["test_point_U2_total"])
@@ -207,11 +249,13 @@ def run_negative_and_math_tests(t1: dict, t2: dict, t3: dict, t4: dict, t5: dict
     rel_c = max(abs(f_l - f_c), abs(f_r - f_c)) / f_c
     record("T09_GL_kernel_continuity_at_MZ", rel_c < mp.mpf("1e-7"), f"rel_jump={mp.nstr(rel_c, 4)}")
 
-    # 10. T2: Degenerate 1-loop proportionality + non-degenerate 1-loop dominance at TeV
+    # 10. T2: Degenerate 1-loop proportionality, non-degenerate TeV dominance & exact seesaw rewrite
     rel_p = mp.mpf(t2["degenerate_proportionality_rel_err"])
     ratio_tev = mp.mpf(t2["full_5x5_and_1loop_benchmarks"][2]["ratio_1loop_over_tree"])
-    record("T10_1loop_deg_prop_and_TeV_dominance", rel_p < mp.mpf("1e-9") and ratio_tev > 1,
-           f"deg_rel={mp.nstr(rel_p, 4)}, TeV_ratio={mp.nstr(ratio_tev, 4)}")
+    id_err = mp.mpf(t2["exact_seesaw_1loop_identity_check"]["exact_rewrite_rel_err"])
+    qd_err = mp.mpf(t2["exact_seesaw_1loop_identity_check"]["qd_formula_rel_err"])
+    record("T10_1loop_deg_prop_seesaw_id_and_TeV", rel_p < mp.mpf("1e-9") and ratio_tev > 1 and id_err < mp.mpf("1e-65") and qd_err < mp.mpf("1e-5"),
+           f"deg_rel={mp.nstr(rel_p, 4)}, TeV_ratio={mp.nstr(ratio_tev, 4)}, qd_err={mp.nstr(qd_err, 4)}")
 
     # 11. T3: Shrock helicity factor at x_N = 0 equals 1 identically & vanishes above kinematic threshold
     r0 = shrock_rho(mp.mpf(C.M_PI_PLUS_GEV), mp.mpf(C.M_E_GEV), mp.mpf(0))
@@ -227,21 +271,31 @@ def run_negative_and_math_tests(t1: dict, t2: dict, t3: dict, t4: dict, t5: dict
         ratios.append(abs(wm / wd - 2))
     record("T12_majorana_dirac_factor_2", max(ratios) < mp.mpf("1e-35"), f"max_err={mp.nstr(max(ratios), 4)}")
 
-    # 13. T3: Exact quadrature agreement of I1 and I2 + Goldstone Equivalence Theorem
+    # 13. T3: Exact quadrature agreement of I1/I2, smooth W-threshold width & Goldstone Equivalence
     i_ok = mp.mpf(t3["phase_space_quadrature_check"]["I1_abs_diff"]) < mp.mpf("1e-10") and \
            mp.mpf(t3["phase_space_quadrature_check"]["I2_abs_diff"]) < mp.mpf("1e-10")
-    g_ok = abs(mp.mpf(t3["goldstone_10TeV_check"]["Z_over_W"]) - mp.mpf("0.5")) < mp.mpf("5e-4") and \
-           abs(mp.mpf(t3["goldstone_10TeV_check"]["H_over_W"]) - mp.mpf("0.5")) < mp.mpf("5e-4")
-    record("T13_phase_space_and_goldstone", i_ok and g_ok, f"i_ok={i_ok}, g_ok={g_ok}")
+    g_ok = abs(mp.mpf(t3["goldstone_10TeV_check"]["Z_over_W"]) - mp.mpf("0.5")) < mp.mpf("1e-3") and \
+           abs(mp.mpf(t3["goldstone_10TeV_check"]["H_over_W"]) - mp.mpf("0.5")) < mp.mpf("1e-3")
+    ew_rows = t3["ew_threshold_smoothness_check"]
+    ew_w = [mp.mpf(r["Gamma_Maj_at_U2_1_GeV"]) for r in ew_rows]
+    ew_ok = all(w > 0 for w in ew_w) and all(ew_w[i + 1] > ew_w[i] for i in range(len(ew_w) - 1))
+    record("T13_phase_space_W_threshold_goldstone", i_ok and g_ok and ew_ok,
+           f"i_ok={i_ok}, g_ok={g_ok}, ew_monotone={ew_ok}")
 
-    # 14. T3: BBN floor scales inversely with tau_N (tau=1.0s floor = 0.02 * tau=0.02s floor)
+    # 14. T3: BBN per-state pair scaling (= 2 * single Maj) & inverse lifetime scaling
     row1 = [r for r in t3["bbn_grid"] if r["M_N_GeV"] == "1.00"][0]
-    r_tau = mp.mpf(row1["U2_BBN_0p02s_Maj"]["pure_e"]) / mp.mpf(row1["U2_BBN_1p0s_Maj"]["pure_e"])
-    record("T14_BBN_inverse_lifetime_scaling", abs(r_tau - 50) < mp.mpf("1e-6"), f"ratio={mp.nstr(r_tau, 8)}")
+    r_tau = mp.mpf(row1["U2_BBN_0p02s_pair_total_each_state"]["NO_bf_eta0"]) / mp.mpf(row1["U2_BBN_1p0s_pair_total_each_state"]["NO_bf_eta0"])
+    r_pair = mp.mpf(row1["U2_BBN_0p02s_pair_total_each_state"]["NO_bf_eta0"]) / mp.mpf(row1["U2_BBN_0p02s_single_Maj_ref"]["NO_bf_eta0"])
+    row01 = [r for r in t3["bbn_grid"] if r["M_N_GeV"] == "0.10"][0]
+    below_na = (not row01["boyarsky_0p02s_applicable_above_mpi"]) and row01["U2_BBN_0p02s_pair_total_each_state"]["NO_bf_eta0"] == "N/A_below_m_pi"
+    record("T14_BBN_per_state_and_mpi_threshold", abs(r_tau - 50) < mp.mpf("1e-6") and abs(r_pair - 2) < mp.mpf("1e-6") and below_na,
+           f"tau_ratio={mp.nstr(r_tau, 7)}, pair_ratio={mp.nstr(r_pair, 7)}, below_mpi_NA={below_na}")
 
-    # 15. T4: Exact 0nu2beta sign-flip cancellation residual < 1e-60 for all 4 benchmarks
+    # 15. T4: Exact 0nu2beta sign-flip cancellation residual < 1e-60 & seesaw QD CI check
     max_z = max(mp.mpf(z["relative_cancellation_residual"]) for z in t4["exact_sign_flip_zeros"])
-    record("T15_0nu2beta_exact_sign_flip_zeros", max_z < mp.mpf("1e-60"), f"max_res={mp.nstr(max_z, 4)}")
+    t4_qd_err = mp.mpf(t4["seesaw_QD_formula_CI_check"]["rel_err"])
+    record("T15_0nu2beta_zeros_and_seesaw_QD", max_z < mp.mpf("1e-60") and t4_qd_err < mp.mpf("1e-2"),
+           f"max_res={mp.nstr(max_z, 4)}, qd_ci_err={mp.nstr(t4_qd_err, 4)}")
 
     # 16. T4: Active n=2 IO m_bb range stays above 0.015 eV (KamLAND-Zen target region)
     io_min_bb = mp.mpf(t4["active_mbb_range_n2"]["IO_with_SK"]["m_bb_active_min_eV"])
@@ -254,13 +308,18 @@ def run_negative_and_math_tests(t1: dict, t2: dict, t3: dict, t4: dict, t5: dict
     record("T17_inami_lim_dipole_limits", g0 < mp.mpf("1e-11") and abs(g1 - mp.mpf("0.25")) < mp.mpf("1e-10") and abs(ginf - 1) < mp.mpf("1e-6"),
            f"g(1)={mp.nstr(g1, 8)}, g(1e8)={mp.nstr(ginf, 8)}")
 
-    # 18. T5: MEG II 2025 tighter than MEG II 2023 + open window shrinks with SHiP & FCC-ee
+    # 18. T5: MEG II 2025 tighter than MEG II 2023 + osc-compatible window monotonic closure
     b25 = meg2_bound_on_U_emu(mp.mpf("100"), mp.mpf(C.BR_MU_E_GAMMA_MEG2_2025))
     b23 = meg2_bound_on_U_emu(mp.mpf("100"), mp.mpf(C.BR_MU_E_GAMMA_MEG2_2023))
-    win = t5["open_window_analysis_pure_e"]
-    w_ok = win["area_open_current_NO_dex2"] > win["area_open_post_SHiP_NO_dex2"] > win["area_open_post_SHiP_FCCee_NO_dex2"] >= 0
-    record("T18_MEG2_monotonic_and_window_closure", b25 < b23 and w_ok,
-           f"areas={win['area_open_current_NO_dex2']}->{win['area_open_post_SHiP_NO_dex2']}->{win['area_open_post_SHiP_FCCee_NO_dex2']}")
+    win = t5["open_window_analysis_osc_compatible"]
+    m_lo, m_hi = win["mass_range_GeV"]
+    no_lnc = win["benchmarks"]["NO_bf_eta0"]["LNC_only_quasi_Dirac_no_ATLAS_LNV"]
+    io_lnc = win["benchmarks"]["IO_bf_etapi2"]["LNC_only_quasi_Dirac_no_ATLAS_LNV"]
+    w_ok = (m_lo > float(C.M_PI_PLUS_GEV) and m_hi < float(C.M_W_GEV)
+            and no_lnc["area_open_current_dex2"] >= no_lnc["area_open_post_SHiP_dex2"] >= no_lnc["area_open_post_SHiP_FCCee_dex2"] >= 0
+            and io_lnc["area_open_current_dex2"] >= io_lnc["area_open_post_SHiP_dex2"] >= io_lnc["area_open_post_SHiP_FCCee_dex2"] >= 0)
+    record("T18_MEG2_and_osc_compatible_window", b25 < b23 and w_ok,
+           f"NO_LNC={no_lnc['area_open_current_dex2']}->{no_lnc['area_open_post_SHiP_dex2']}->{no_lnc['area_open_post_SHiP_FCCee_dex2']}, IO_LNC={io_lnc['area_open_current_dex2']}->{io_lnc['area_open_post_SHiP_dex2']}->{io_lnc['area_open_post_SHiP_FCCee_dex2']}")
 
     # 19. T5: ARS QKE density-matrix positivity, CP-oddness, CP=0 null, and washout scaling
     ars = t5["ars_qke_benchmarks"]
@@ -342,7 +401,10 @@ def run_cpp_crosscheck(t1: dict, t2: dict, t3: dict, t4: dict, t5: dict) -> dict
     for nm, vc, vp in pairs:
         rel = abs(vc - vp) / max(abs(vp), 1e-30)
         max_rel = max(max_rel, rel)
-        tol = 1e-6 if nm in ("t3_Z_over_W_10TeV", "t3_H_over_W_10TeV", "t5_lfv_bound_100GeV", "t5_lfv_bound_1000GeV") else 1e-9
+        # Off-shell finite-width BW W*/Z* in Python vs narrow-width on-shell 2-body in C++ differs by ~1.2e-3 at 10 TeV.
+        tol = 2e-3 if nm in ("t3_Z_over_W_10TeV", "t3_H_over_W_10TeV") else (
+            1e-6 if nm in ("t5_lfv_bound_100GeV", "t5_lfv_bound_1000GeV") else 1e-9
+        )
         assert rel < tol, f"C++ mismatch on {nm}: cpp={vc} py={vp} rel={rel}"
     # Condition number of Casas-Ibarra reconstruction at Im(omega)=6.5 is cosh(13)/2 ~ 2.2e5,
     # so 80-bit long double (eps ~ 1.1e-19) yields ~4.85e-14 relative error.

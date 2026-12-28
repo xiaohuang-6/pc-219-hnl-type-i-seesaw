@@ -206,7 +206,7 @@ def main() -> None:
         mp.nstr(rhs_gl, 16),
         lhs_gl,
         1e-12,
-        "Exact electroweak relation; Higgs term (1/(32 pi^2)) * (sqrt(2)/v)^2 gives identical 1/(16 pi^2 v^2).",
+        "Exact electroweak relation; verified directly in hep-ph/0207229v2 Eqs. (48)-(49) where Higgs term (1/(32 pi^2)) * (sqrt(2)/v)^2 gives identical +1/(16 pi^2 v^2).",
     ))
 
     # 10. Grimus-Lavoura Eq. (48) loop kernel check at M_N = 100 GeV (near Z/H threshold)
@@ -350,7 +350,7 @@ def main() -> None:
             "id": "BORS21_2008_00749",
             "source": "A. Boyarsky et al., Phys. Rev. D 104, 023517 (2021), arXiv:2008.00749v2",
             "basis": "pdf_text_inspection",
-            "note": "Meson-driven p <-> n conversion tightens BBN HNL lifetime ceiling to tau_N < 0.02 s for m_N > m_pi (factor ~5 stronger than prior 0.1 s).",
+            "note": "Meson-driven p <-> n conversion yields 0.023 s <= tau_N <= 40 s excluded for m_N > 140 MeV (abstract quotes tau_N < 0.02 s; factor ~5 stronger than prior 0.1 s), formulated explicitly for two nearly-degenerate HNLs forming a quasi-Dirac pair (per-state mixing U_I^2 = U^2_tot/2).",
         },
         {
             "id": "SMF20_2006_07387",
